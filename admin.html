@@ -158,77 +158,88 @@
     //  REFERRALS
     // =====================================================================
     async function loadReferrals() {
-        let query = supabaseClient.from('referral_claims').select('*').order('created_at', { ascending: false });
-        
-        if (!showHistory) {
-            query = query.eq('status', 'pending');
-        } else {
-            query = query.neq('status', 'pending');
-        }
-
-        const { data: claims, error } = await query;
         const container = document.getElementById('referrals-container');
-        
+        container.innerHTML = '<p class="loading-text">Loading referrals...</p>';
+
+        const { data: claims, error } = await supabaseClient.rpc('admin_list_referrals', {
+            p_show_history: showHistory
+        });
+
         if (error) {
-            container.innerHTML = `<p style="color:red;">Error: ${error.message}</p>`;
+            container.innerHTML = `<p style="color:red;">Unable to load referrals: ${error.message}</p>`;
             return;
         }
 
         if (!claims || claims.length === 0) {
-            container.innerHTML = `<p class="loading-text">No referrals found.</p>`;
+            container.innerHTML = '<p class="loading-text">No referrals found.</p>';
             return;
         }
 
         let html = '';
-        for (const claim of claims) {
-            const { data: referrer } = await supabaseClient.from('profiles').select('email').eq('id', claim.referrer_id).single();
-            const referrerEmail = referrer ? referrer.email : 'Unknown';
-            
+        claims.forEach(claim => {
+            const claimId = claim.claim_id;
+            const referrerEmail = claim.referrer_email || 'Unknown';
+            const claimDate = claim.created_at
+                ? new Date(claim.created_at).toLocaleDateString()
+                : 'Date unavailable';
+
             html += `
                 <div class="report-card">
                     <div class="report-header">
                         <div>
                             <h3 style="margin:0; font-size:16px;">Referrer: ${referrerEmail}</h3>
-                            <p style="margin:4px 0; font-size:12px; color:#64748B;">Date: ${new Date(claim.created_at).toLocaleDateString()}</p>
+                            <p style="margin:4px 0; font-size:12px; color:#64748B;">Date: ${claimDate}</p>
                         </div>
                         ${!showHistory ? `
                         <div style="display:flex; gap:8px;">
-                            <button class="btn-approve" style="padding: 8px 12px; font-size:12px; flex: none;" onclick="approveReferral('${claim.id}', '${claim.referrer_id}')">✅ Approve & Award 50 🪙</button>
-                            <button class="btn-reject" style="padding: 8px 12px; font-size:12px; flex: none;" onclick="rejectReferral('${claim.id}')">❌ Reject</button>
-                        </div>` : `<span class="badge">${claim.status.toUpperCase()}</span>`}
+                            <button class="btn-approve" style="padding:8px 12px; font-size:12px; flex:none;" onclick="approveReferral('${claimId}')">✅ Approve &amp; Award 50 🪙</button>
+                            <button class="btn-reject" style="padding:8px 12px; font-size:12px; flex:none;" onclick="rejectReferral('${claimId}')">❌ Reject</button>
+                        </div>` : `<span class="badge">${String(claim.claim_status || 'unknown').toUpperCase()}</span>`}
                     </div>
                 </div>
             `;
-        }
+        });
         container.innerHTML = html;
     }
 
-    async function approveReferral(claimId, referrerId) {
-        if (!confirm("Approve this referral and award 50 Buddycoins to the sender?")) return;
-        
-        const { data: updateData, error: updateError } = await supabaseClient
-            .from('referral_claims').update({ status: 'approved' }).eq('id', claimId).select();
-            
-        if (updateError || !updateData.length) return alert("Security Error or Update Failed.");
-        
-        const { data, error } = await supabaseClient.rpc('award_tokens', {
-            p_user_id: referrerId,
-            p_amount: 50,
-            p_type: 'referral_reward',
-            p_ref_id: claimId
+    async function approveReferral(claimId) {
+        if (!confirm('Approve this referral and award 50 Buddycoins to the sender?')) return;
+
+        const { data, error } = await supabaseClient.rpc('admin_approve_referral', {
+            p_claim_id: claimId
         });
 
-        if (error) alert("Error awarding: " + error.message);
-        else alert("Referral approved! 50 Buddycoins sent to the sender.");
-        
-        loadReferrals();
+        if (error) {
+            alert('Referral approval failed: ' + error.message);
+            return;
+        }
+        if (!data || data.success !== true) {
+            alert('Referral was not approved: ' + (data?.message || 'The server did not confirm the approval.'));
+            return;
+        }
+
+        alert('Referral approved! 50 Buddycoins sent to the sender.');
+        await loadReferrals();
     }
 
     async function rejectReferral(claimId) {
-        if (!confirm("Reject this referral?")) return;
-        const { error } = await supabaseClient.from('referral_claims').update({ status: 'rejected' }).eq('id', claimId);
-        if (error) return alert(error.message);
-        loadReferrals();
+        if (!confirm('Reject this referral?')) return;
+
+        const { data, error } = await supabaseClient.rpc('admin_reject_referral', {
+            p_claim_id: claimId
+        });
+
+        if (error) {
+            alert('Referral rejection failed: ' + error.message);
+            return;
+        }
+        if (!data || data.success !== true) {
+            alert('Referral was not rejected: ' + (data?.message || 'The server did not confirm the rejection.'));
+            return;
+        }
+
+        alert('Referral rejected.');
+        await loadReferrals();
     }
 
     // =====================================================================
