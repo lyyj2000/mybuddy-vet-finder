@@ -1269,43 +1269,79 @@ async function submitReport() {
     }
 }
 
-async function handleBooking(placeId, placeName, actionType, contactInfo) {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (!session) {
-        document.getElementById('login-prompt-modal').style.display = 'flex';
+let pendingBookingRequest = null;
+
+function handleBooking(placeId, placeName, actionType, contactInfo) {
+    // Ask for the customer's preferred date before creating the booking record.
+    pendingBookingRequest = { placeId, placeName, actionType, contactInfo };
+    const dateInput = document.getElementById('preferred-visit-date');
+    const today = new Date();
+    const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    dateInput.min = localToday;
+    dateInput.value = localToday;
+    document.getElementById('preferred-visit-place').textContent = placeName;
+    document.getElementById('preferred-visit-modal').style.display = 'flex';
+}
+
+function closePreferredVisitModal() {
+    document.getElementById('preferred-visit-modal').style.display = 'none';
+    pendingBookingRequest = null;
+}
+
+async function confirmPreferredVisitDate() {
+    if (!pendingBookingRequest) return;
+    const dateInput = document.getElementById('preferred-visit-date');
+    const preferredVisitDate = dateInput.value;
+    if (!preferredVisitDate) {
+        alert('Please select your preferred visit date.');
         return;
     }
 
-    const refCode = "MB-" + Math.floor(1000 + Math.random() * 9000);
-    
-    const { error: dbError } = await supabaseClient.from('appointments').insert({
-        user_id: session.user.id,
-        place_id: placeId,
-        place_name: placeName,
-        reference_code: refCode,
-        status: 'pending'
-    });
+    const { placeId, placeName, actionType, contactInfo } = pendingBookingRequest;
+    const confirmButton = document.getElementById('preferred-visit-confirm');
+    confirmButton.disabled = true;
+    confirmButton.textContent = 'Saving...';
 
-    if (dbError) {
-        alert("Error saving booking: " + dbError.message);
-        return;
-    }
+    try {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (!session) {
+            document.getElementById('preferred-visit-modal').style.display = 'none';
+            document.getElementById('login-prompt-modal').style.display = 'flex';
+            return;
+        }
 
-    if (actionType === 'whatsapp') {
-        const message = `Hi, I'd like to make a booking. My MyBuddy Ref: ${refCode}`;
-        
-        // Copy to clipboard just in case
-        navigator.clipboard.writeText(refCode);
-        
-        // 1. Show Alert FIRST so they definitely see the code
-        alert(`Booking code ${refCode} copied to your clipboard!\n\nSubmit proof in your Passport after your visit to claim 10 Buddycoins. 🪙`);
-        
-        // 2. Then open WhatsApp
-        window.open(`${contactInfo}?text=${encodeURIComponent(message)}`, '_blank');
-    } else if (actionType === 'call') {
-        navigator.clipboard.writeText(refCode);
-        alert(`Booking code ${refCode} copied to your clipboard!\n\nCall the clinic now. Submit proof in your Passport after your visit to claim 10 Buddycoins. 🪙`);
-        window.location.href = `tel:${contactInfo}`;
+        const refCode = "MB-" + Math.floor(1000 + Math.random() * 9000);
+        const { error: dbError } = await supabaseClient.from('appointments').insert({
+            user_id: session.user.id,
+            place_id: placeId,
+            place_name: placeName,
+            reference_code: refCode,
+            preferred_visit_date: preferredVisitDate,
+            status: 'pending'
+        });
+
+        if (dbError) {
+            alert("Error saving booking: " + dbError.message);
+            return;
+        }
+
+        document.getElementById('preferred-visit-modal').style.display = 'none';
+        pendingBookingRequest = null;
+        const displayDate = new Date(preferredVisitDate + 'T00:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
+
+        if (actionType === 'whatsapp') {
+            const message = `Hi, I'd like to make a booking for ${displayDate}. My MyBuddy Ref: ${refCode}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(refCode).catch(() => {});
+            alert(`Booking code ${refCode} copied to your clipboard!\n\nPreferred visit date: ${displayDate}\n\nPlease confirm the date directly with the vendor. Submit proof in your Passport after your visit to claim 10 Buddycoins. 🪙`);
+            window.open(`${contactInfo}?text=${encodeURIComponent(message)}`, '_blank');
+        } else if (actionType === 'call') {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(refCode).catch(() => {});
+            alert(`Booking code ${refCode} copied to your clipboard!\n\nPreferred visit date: ${displayDate}\n\nPlease confirm the date directly with the vendor. Call the clinic now. Submit proof in your Passport after your visit to claim 10 Buddycoins. 🪙`);
+            window.location.href = `tel:${contactInfo}`;
+        }
+    } finally {
+        confirmButton.disabled = false;
+        confirmButton.textContent = 'Continue to vendor';
     }
 }
 
@@ -1319,40 +1355,45 @@ async function dropPing(placeId, placeName) {
     const petName = prompt("Who is joining you? (e.g. Max the Corgi)", "My Pet");
     if (!petName) return;
 
-    const { error } = await supabaseClient.from('active_pings').insert({
-        user_id: session.user.id,
-        place_id: placeId,
-        place_name: placeName,
-        pet_name: petName
+    // Use the secure database function instead of direct table INSERT.
+    // It creates a pin or moves the member's existing active pin.
+    const { error } = await supabaseClient.rpc('save_my_active_ping', {
+        p_place_id: placeId,
+        p_place_name: placeName,
+        p_pet_name: petName
     });
 
     if (error) {
-        alert("Error dropping pin: " + error.message);
-    } else {
-        alert("You're on the map! Other owners at " + placeName + " can now see you for the next 2 hours. 🐾");
-
-        // --- PASTE THE NEW ALERT LOGIC HERE ---
-        const { data: pastConnections } = await supabaseClient
-            .from('connect_requests')
-            .select('sender_id, receiver_id')
-            .or(`sender_id.eq.${session.user.id},receiver_id.eq.${session.user.id}`)
-            .in('status', ['accepted', 'completed']);
-
-        if (pastConnections && pastConnections.length > 0) {
-            const buddyIds = pastConnections.map(conn => 
-                conn.sender_id === session.user.id ? conn.receiver_id : conn.sender_id
-            );
-            const uniqueBuddyIds = [...new Set(buddyIds)];
-
-            const notifications = uniqueBuddyIds.map(buddyId => ({
-                user_id: buddyId,
-                message: `Your buddy ${petName} just checked in at ${placeName}! Click & Connect to meet up.`
-            }));
-
-            await supabaseClient.from('notifications').insert(notifications);
-        }
-        // --- END OF NEW ALERT LOGIC ---
+        alert("Error saving your Click & Connect pin: " + error.message);
+        return;
     }
+
+    alert("You're on the map! Other owners at " + placeName + " can now see you while your pin is active. 🐾");
+
+    // Refresh immediately; the existing 30-second refresh remains in place.
+    await loadActivePings();
+
+    // --- EXISTING BUDDY NOTIFICATION LOGIC (PRESERVED) ---
+    const { data: pastConnections } = await supabaseClient
+        .from('connect_requests')
+        .select('sender_id, receiver_id')
+        .or(`sender_id.eq.${session.user.id},receiver_id.eq.${session.user.id}`)
+        .in('status', ['accepted', 'completed']);
+
+    if (pastConnections && pastConnections.length > 0) {
+        const buddyIds = pastConnections.map(conn =>
+            conn.sender_id === session.user.id ? conn.receiver_id : conn.sender_id
+        );
+        const uniqueBuddyIds = [...new Set(buddyIds)];
+
+        const notifications = uniqueBuddyIds.map(buddyId => ({
+            user_id: buddyId,
+            message: `Your buddy ${petName} just checked in at ${placeName}! Click & Connect to meet up.`
+        }));
+
+        await supabaseClient.from('notifications').insert(notifications);
+    }
+    // --- END OF EXISTING BUDDY NOTIFICATION LOGIC ---
 }
 
 // Keep track of existing park markers
@@ -1670,25 +1711,29 @@ async function sendConnectRequest(receiverId, pingId) {
 async function cancelPing(pingId) {
     if (!confirm("Are you sure you want to cancel your check-in?")) return;
 
-    // 1. Delete from database
-    const { error } = await supabaseClient.from('active_pings').delete().eq('id', pingId);
+    // Deactivate through the secure RPC; do not physically delete history.
+    const { data: cancelled, error } = await supabaseClient.rpc('cancel_my_active_ping');
 
     if (error) {
         alert("Error cancelling check-in: " + error.message);
-    } else {
-        // 2. Close any open popup
-        map.closePopup();
-        
-        // 3. Forcefully wipe all pins from the map memory
-        parkMarkerRegistry.forEach((marker) => {
-            map.removeLayer(marker);
-        });
-        parkMarkerRegistry.clear();
-        
-        // 4. Reload fresh data
-        alert("Check-in cancelled! You have been removed from the map.");
-        loadActivePings(); 
+        return;
     }
+
+    if (!cancelled) {
+        alert("You don't have an active check-in to cancel.");
+        await loadActivePings();
+        return;
+    }
+
+    map.closePopup();
+
+    parkMarkerRegistry.forEach((marker) => {
+        map.removeLayer(marker);
+    });
+    parkMarkerRegistry.clear();
+
+    alert("Check-in cancelled! You have been removed from the map.");
+    await loadActivePings();
 }
 
 // --- UPDATE LOGIN BUTTONS & BUDCOINS ---
@@ -1815,6 +1860,19 @@ document.addEventListener('click', function(e) {
         </p>
         <div id="pricing-content" style="overflow-y: auto; flex-grow: 1; margin-top: 15px;"></div>
     </div>
+</div>
+
+
+<div id="preferred-visit-modal" style="display:none; position:fixed; inset:0; z-index:10050; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:18px; box-sizing:border-box;">
+  <div role="dialog" aria-modal="true" aria-labelledby="preferred-visit-title" style="background:#fff; width:100%; max-width:380px; border-radius:16px; padding:22px; box-sizing:border-box; box-shadow:0 12px 36px rgba(0,0,0,.25);">
+    <div id="preferred-visit-title" style="font-size:20px; font-weight:800; color:#1f2937; margin-bottom:6px;">Choose your preferred visit date</div>
+    <div style="font-size:13px; color:#64748b; margin-bottom:16px;">This is your intended visit date, not a confirmed appointment. Please confirm availability directly with the vendor.</div>
+    <div id="preferred-visit-place" style="font-size:14px; font-weight:700; color:#334155; margin-bottom:12px;"></div>
+    <label for="preferred-visit-date" style="display:block; font-size:13px; font-weight:700; color:#334155; margin-bottom:7px;">Preferred Visit Date</label>
+    <input id="preferred-visit-date" type="date" required style="width:100%; box-sizing:border-box; padding:12px; border:1px solid #cbd5e1; border-radius:9px; font:inherit; font-size:16px; margin-bottom:18px;">
+    <button id="preferred-visit-confirm" type="button" onclick="confirmPreferredVisitDate()" style="width:100%; border:0; border-radius:9px; background:#f4c542; color:#1f2937; padding:13px; font-size:15px; font-weight:800; cursor:pointer;">Continue to vendor</button>
+    <button type="button" onclick="closePreferredVisitModal()" style="width:100%; border:0; background:transparent; color:#64748b; padding:11px; font-size:14px; cursor:pointer; margin-top:4px;">Cancel</button>
+  </div>
 </div>
 
 </body>
