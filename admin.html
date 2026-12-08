@@ -7,62 +7,85 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  body { font-family: 'Inter', sans-serif; background: #F8FAFC; color: #1E293B; margin: 0; padding: 20px; }
-  .container { max-width: 900px; margin: 0 auto; }
-  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #E2E8F0; padding-bottom: 15px; margin-bottom: 20px; }
-  h1 { margin: 0; font-size: 24px; color: #388E3C; font-weight: 800; }
-  .report-card { background: white; border: 1px solid #E2E8F0; border-radius: 12px; padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
-  .report-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
-  .badge { background: #FEF3C7; color: #D97706; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; height: fit-content; }
-  .evidence-img { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 10px; border: 1px solid #E2E8F0; object-fit: contain; }
-  .btn-group { display: flex; gap: 10px; margin-top: 15px; }
-  .btn-approve { background: #10B981; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 800; cursor: pointer; flex: 1; transition: 0.2s; }
-  .btn-reject { background: #EF4444; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 800; cursor: pointer; flex: 1; transition: 0.2s; }
-  .btn-approve:hover { background: #059669; }
-  .btn-reject:hover { background: #DC2626; }
-  .hidden { display: none !important; }
-  .section-title { font-size: 18px; color: #1E293B; margin-bottom: 15px; margin-top: 40px; border-left: 4px solid #388E3C; padding-left: 10px; }
-  .loading-text { color: #64748B; }
+:root{--green:#1f7a4d;--green-dark:#165b39;--green-soft:#eaf5ee;--ink:#17231d;--muted:#718078;--line:#e6ece8;--canvas:#f6f8f6;--white:#fff;--sidebar:#173b2b;--sidebar-muted:#c2d4c9;--shadow:0 4px 18px rgba(24,54,38,.05)}
+*{box-sizing:border-box}body{font-family:'Inter',sans-serif;background:var(--canvas);color:var(--ink);margin:0;min-height:100vh}.app-shell{display:flex;min-height:100vh}.sidebar{width:252px;background:var(--sidebar);color:white;padding:24px 16px;display:flex;flex-direction:column;flex-shrink:0}.brand{display:flex;align-items:center;gap:11px;padding:3px 10px 27px;border-bottom:1px solid rgba(255,255,255,.13)}.brand-mark{width:38px;height:38px;border-radius:12px;background:#d9f2e2;color:var(--green-dark);display:grid;place-items:center;font-size:22px}.brand-name{font-size:17px;font-weight:800;letter-spacing:-.4px}.brand-sub{font-size:10px;color:#b7cdbf;margin-top:3px;letter-spacing:1.2px;font-weight:700}.nav-label{font-size:10px;color:#a8c2b2;font-weight:800;letter-spacing:1.3px;padding:23px 11px 9px}.nav-list{display:grid;gap:5px}.nav-btn{width:100%;border:0;background:transparent;color:var(--sidebar-muted);text-align:left;padding:11px 12px;border-radius:9px;display:flex;align-items:center;gap:11px;font:600 13px Inter,sans-serif;cursor:pointer;transition:.15s}.nav-btn:hover{background:rgba(255,255,255,.09);color:white}.nav-btn.active{background:#e5f3e9;color:#174e32;font-weight:800}.nav-icon{width:20px;text-align:center;font-size:16px}.sidebar-bottom{margin-top:auto;padding:18px 10px 4px;color:#b7cdbf;font-size:11px;line-height:1.6}.main-area{min-width:0;flex:1}.topbar{height:74px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;position:sticky;top:0;z-index:5}.topbar-left{display:flex;align-items:center;gap:13px}.page-kicker{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.7px;text-transform:uppercase}.page-heading{font-size:17px;font-weight:800;margin-top:3px}.top-actions{display:flex;align-items:center;gap:10px}.admin-pill{background:var(--green-soft);color:var(--green-dark);padding:7px 11px;border-radius:20px;font-size:11px;font-weight:800}.top-btn{border:1px solid var(--line);background:white;color:#425148;padding:9px 12px;border-radius:8px;font:700 12px Inter,sans-serif;cursor:pointer}.top-btn:hover{background:#f7faf8}.logout-btn{color:#b54747}.content-wrap{max-width:1240px;padding:30px 34px 50px;margin:0 auto}.page-intro{margin-bottom:24px}.page-intro h1{font-size:25px;letter-spacing:-.8px;margin:0 0 7px;color:#1c3024}.page-intro p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}.welcome-panel{background:linear-gradient(115deg,#eaf5ee,#f5faf6);border:1px solid #dcebe0;border-radius:15px;padding:25px 27px;margin-bottom:23px;display:flex;align-items:center;justify-content:space-between;gap:20px}.welcome-panel h1{margin:0 0 8px;font-size:25px;letter-spacing:-.8px;color:#193d2a}.welcome-panel p{margin:0;color:#607568;font-size:13px;line-height:1.6}.welcome-icon{font-size:42px;opacity:.9}.section-heading{font-size:14px;font-weight:800;margin:25px 0 13px;color:#314238}.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.quick-card{border:1px solid var(--line);background:white;border-radius:12px;padding:18px;text-align:left;cursor:pointer;box-shadow:var(--shadow);transition:.15s;min-height:118px}.quick-card:hover{border-color:#b7d6c1;transform:translateY(-1px)}.quick-icon{font-size:21px;margin-bottom:12px}.quick-title{font-size:13px;font-weight:800;color:#263a2e}.quick-desc{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.overview-note{margin-top:18px;border:1px solid var(--line);background:white;border-radius:12px;padding:16px 18px;color:#65736b;font-size:12px;line-height:1.6}.module-panel{display:none}.module-panel.active{display:block}.module-placeholder{background:white;border:1px solid var(--line);border-radius:13px;padding:28px;box-shadow:var(--shadow)}.module-placeholder h2{font-size:18px;margin:0 0 8px}.module-placeholder p{font-size:13px;color:var(--muted);line-height:1.6;margin:0}.placeholder-tag{display:inline-block;margin-top:16px;padding:6px 9px;border-radius:6px;background:#f1f5f2;color:#607168;font-size:10px;font-weight:800;letter-spacing:.5px}.section-title{font-size:17px;color:#263a2e;margin:0 0 14px;padding:0 0 11px;border-bottom:1px solid var(--line)}.report-card{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:13px;box-shadow:var(--shadow)}.report-header{display:flex;justify-content:space-between;gap:14px;margin-bottom:10px}.badge{background:#fff4d8;color:#9b6a12;padding:5px 8px;border-radius:6px;font-size:10px;font-weight:800;height:fit-content}.evidence-img{max-width:100%;max-height:200px;border-radius:8px;margin-top:10px;border:1px solid var(--line);object-fit:contain}.btn-group{display:flex;gap:10px;margin-top:14px}.btn-approve,.btn-reject{border:0;padding:10px 15px;border-radius:8px;font-weight:800;cursor:pointer;flex:1;transition:.2s;font-size:12px}.btn-approve{background:#16834f;color:white}.btn-reject{background:#fff0ef;color:#b83d36}.btn-approve:hover{background:#116b40}.btn-reject:hover{background:#ffe2df}.hidden{display:none!important}.loading-text{color:var(--muted);font-size:13px}.table-wrap{overflow-x:auto;background:white;border:1px solid var(--line);border-radius:12px;padding:15px}.table-wrap table{min-width:620px}.mobile-menu{display:none;border:1px solid var(--line);background:white;border-radius:8px;padding:8px 10px;font-size:17px;cursor:pointer}
+@media(max-width:900px){.sidebar{width:220px}.topbar{padding:0 22px}.content-wrap{padding:25px 22px 40px}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.app-shell{display:block}.sidebar{position:fixed;z-index:20;left:-270px;top:0;bottom:0;width:252px;transition:left .2s;box-shadow:10px 0 30px rgba(0,0,0,.15)}.sidebar.open{left:0}.topbar{height:66px;padding:0 15px}.mobile-menu{display:block}.admin-pill{display:none}.content-wrap{padding:20px 14px 35px}.welcome-panel{padding:20px}.welcome-panel h1{font-size:21px}.welcome-icon{font-size:32px}.quick-grid{grid-template-columns:1fr 1fr;gap:9px}.quick-card{padding:14px;min-height:110px}.top-btn{padding:8px 9px;font-size:11px}.page-heading{font-size:15px}.btn-group{flex-direction:column}.report-header{flex-direction:column}.report-header>div:last-child{align-self:flex-start}}
 </style>
 </head>
 <body>
+<div class="app-shell">
+  <aside class="sidebar" id="admin-sidebar">
+    <div class="brand"><div class="brand-mark">🐾</div><div><div class="brand-name">MyBuddy</div><div class="brand-sub">ADMIN CONTROL CENTRE</div></div></div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="nav-list" aria-label="Admin navigation">
+      <button class="nav-btn active" data-page="overview" onclick="showAdminPage('overview',this)"><span class="nav-icon">⌂</span>Dashboard Overview</button>
+      <button class="nav-btn" data-page="members" onclick="showAdminPage('members',this)"><span class="nav-icon">♙</span>Member Management</button>
+      <button class="nav-btn" data-page="bookings" onclick="showAdminPage('bookings',this)"><span class="nav-icon">▣</span>Booking Management</button>
+      <button class="nav-btn" data-page="buddycoins" onclick="showAdminPage('buddycoins',this)"><span class="nav-icon">◉</span>Buddycoin Management</button>
+      <button class="nav-btn" data-page="passport" onclick="showAdminPage('passport',this)"><span class="nav-icon">▤</span>Pet Passport</button>
+      <button class="nav-btn" data-page="map" onclick="showAdminPage('map',this)"><span class="nav-icon">⌖</span>Map Management</button>
+      <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
+    </nav>
+    <div class="nav-label">EXISTING OPERATIONS</div>
+    <nav class="nav-list" aria-label="Existing operations">
+      <button class="nav-btn" data-page="referrals" onclick="showAdminPage('referrals',this)"><span class="nav-icon">↗</span>Referral Rewards</button>
+      <button class="nav-btn" data-page="reports" onclick="showAdminPage('reports',this)"><span class="nav-icon">⚑</span>Map Reports</button>
+    </nav>
+    <div class="sidebar-bottom">MyBuddy Admin<br>Simple. Secure. Pet-first.</div>
+  </aside>
 
-<div class="container">
-    <div class="header">
-        <h1>🛡️ MyBuddy Admin Dashboard</h1>
-        <div style="display:flex; gap:10px;">
-            <button id="history-btn" onclick="toggleHistory()" style="background:#3B82F6; color:white; border:none; padding:8px 16px; border-radius:8px; font-weight:700; cursor:pointer; transition: 0.2s;">📜 View History</button>
-            <button onclick="supabaseClient.auth.signOut().then(()=>location.reload())" style="background:none; border:none; color:#EF4444; font-weight:700; cursor:pointer;">Log Out</button>
-        </div>
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu" onclick="toggleAdminSidebar()" aria-label="Open navigation">☰</button>
+        <div><div class="page-kicker">MYBUDDY / ADMIN</div><div class="page-heading" id="current-page-title">Dashboard Overview</div></div>
+      </div>
+      <div class="top-actions">
+        <span class="admin-pill">● ADMIN</span>
+        <button id="history-btn" class="top-btn hidden" onclick="toggleHistory()">📜 View History</button>
+        <button class="top-btn logout-btn" onclick="supabaseClient.auth.signOut().then(()=>location.reload())">Log Out</button>
+      </div>
+    </header>
+
+    <div id="auth-warning" class="hidden" style="text-align:center;margin:70px auto;max-width:500px;padding:25px;">
+      <h2>Access Denied</h2><p>You must log in with your admin account.</p>
+      <a href="passport.html" style="display:inline-block;background:#1f7a4d;color:white;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:800;">Go to Passport to Log In</a>
     </div>
 
-    <div id="auth-warning" class="hidden" style="text-align:center; margin-top:50px;">
-        <h2>Access Denied</h2>
-        <p>You must log in with your admin account.</p>
-        <a href="passport.html" style="background:#388E3C; color:white; padding:10px 20px; border-radius:8px; text-decoration:none; font-weight:800;">Go to Passport to Log In</a>
+    <div id="dashboard-content" class="content-wrap">
+      <section id="page-overview" class="module-panel active">
+        <div class="welcome-panel"><div><h1>Welcome to MyBuddy Admin</h1><p>Your central place to manage members, bookings, Buddycoins and the MyBuddy pet community.</p></div><div class="welcome-icon">🐶</div></div>
+        <div class="section-heading">What would you like to manage?</div>
+        <div class="quick-grid">
+          <button class="quick-card" onclick="showAdminPage('members')"><div class="quick-icon">👥</div><div class="quick-title">Member Management</div><div class="quick-desc">Accounts, access and member support</div></button>
+          <button class="quick-card" onclick="showAdminPage('bookings')"><div class="quick-icon">📅</div><div class="quick-title">Booking Management</div><div class="quick-desc">Review and verify service bookings</div></button>
+          <button class="quick-card" onclick="showAdminPage('buddycoins')"><div class="quick-icon">🪙</div><div class="quick-title">Buddycoin Management</div><div class="quick-desc">Rewards, balances and transactions</div></button>
+          <button class="quick-card" onclick="showAdminPage('passport')"><div class="quick-icon">🐾</div><div class="quick-title">Pet Passport</div><div class="quick-desc">Member pet records and support</div></button>
+          <button class="quick-card" onclick="showAdminPage('map')"><div class="quick-icon">📍</div><div class="quick-title">Map Management</div><div class="quick-desc">Map content and community reports</div></button>
+          <button class="quick-card" onclick="showAdminPage('audit')"><div class="quick-icon">🛡️</div><div class="quick-title">Audit &amp; Security</div><div class="quick-desc">Admin activity and security controls</div></button>
+        </div>
+        <div class="overview-note"><strong>Admin workspace:</strong> This is the foundation layout. Existing referral, map-report and booking tools are retained. Additional management modules will be connected in later stages.</div>
+      </section>
+
+      <section id="page-members" class="module-panel"><div class="page-intro"><h1>Member Management</h1><p>Manage member accounts and account access.</p></div><div class="module-placeholder"><h2>Member Management is being prepared</h2><p>This area will include member search, account status, suspension, deactivation, restoration and member support. No member records or permissions are changed in this layout update.</p><span class="placeholder-tag">PLANNED MODULE · STAGE B</span></div></section>
+
+      <section id="page-bookings" class="module-panel"><div class="page-intro"><h1>Booking Management</h1><p>Review and manage bookings submitted through MyBuddy services.</p></div><h2 class="section-title">📅 Vendor Bookings</h2><div id="bookings-container" class="table-wrap"><p class="loading-text">Loading bookings...</p></div></section>
+
+      <section id="page-buddycoins" class="module-panel"><div class="page-intro"><h1>Buddycoin Management</h1><p>Review reward activity and maintain a transparent transaction history.</p></div><div class="module-placeholder"><h2>Buddycoin controls are being prepared</h2><p>This area will include reward approvals, member balances, transaction history and the monthly booking reward limit. The existing reward functions remain unchanged for now.</p><span class="placeholder-tag">PLANNED MODULE · STAGE B</span></div></section>
+
+      <section id="page-passport" class="module-panel"><div class="page-intro"><h1>Pet Passport Management</h1><p>Support members with their pet profiles and passport records.</p></div><div class="module-placeholder"><h2>Pet Passport tools are being prepared</h2><p>This area will provide controlled support for pet records while preserving member privacy and database security.</p><span class="placeholder-tag">PLANNED MODULE · STAGE B</span></div></section>
+
+      <section id="page-map" class="module-panel"><div class="page-intro"><h1>Map Management</h1><p>Oversee MyBuddy map content and community-submitted information.</p></div><div class="module-placeholder"><h2>Map management tools are being prepared</h2><p>Map Reports are available under Existing Operations. Additional map controls will be added after their workflows and permissions are reviewed.</p><span class="placeholder-tag">PLANNED MODULE · STAGE C</span></div></section>
+
+      <section id="page-referrals" class="module-panel"><div class="page-intro"><h1>Referral Rewards</h1><p>Review member referrals and reward approvals.</p></div><div id="referrals-container"><p class="loading-text">Loading referrals...</p></div></section>
+
+      <section id="page-reports" class="module-panel"><div class="page-intro"><h1>Map Reports</h1><p>Review community reports and supporting evidence.</p></div><div id="reports-container"><p class="loading-text">Loading reports...</p></div></section>
+
+      <section id="page-audit" class="module-panel"><div class="page-intro"><h1>Audit &amp; Security</h1><p>Review administrative activity and platform safeguards.</p></div><div class="module-placeholder"><h2>Audit and security tools are being prepared</h2><p>This area will include administrative audit history, role-based access and security review tools. Existing Supabase permissions are not changed by this update.</p><span class="placeholder-tag">PLANNED MODULE · STAGE C</span></div></section>
     </div>
-
-    <div id="dashboard-content">
-        <!-- REFERRALS SECTION -->
-        <h2 class="section-title">🤝 Pending Referral Rewards</h2>
-        <div id="referrals-container" style="margin-bottom: 20px;">
-            <p class="loading-text">Loading referrals...</p>
-        </div>
-
-        <!-- MAP REPORTS SECTION -->
-        <h2 class="section-title">📍 Map Reports</h2>
-        <div id="reports-container">
-            <p class="loading-text">Loading reports...</p>
-        </div>
-
-        <!-- VENDOR BOOKINGS SECTION -->
-        <h2 class="section-title">📅 Vendor Bookings</h2>
-        <div id="bookings-container" style="background: white; border: 1px solid #E2E8F0; border-radius: 12px; padding: 20px;">
-            <p class="loading-text">Loading bookings...</p>
-        </div>
-    </div>
+  </main>
 </div>
-
 <script>
     const SUPABASE_URL = "https://iriquwemmnvdorubcksi.supabase.co";
     const SUPABASE_KEY = "sb_publishable_RgPoktjsKsFBoD-0_l0-ig_Gh4SaZSh"; 
@@ -71,6 +94,31 @@
     const ADMIN_EMAIL = "lyyj2000@yahoo.com";
     let currentUser = null;
     let showHistory = false;
+
+    const ADMIN_PAGE_TITLES = {
+        overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
+        buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
+        referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security'
+    };
+
+    function showAdminPage(page, clickedButton) {
+        document.querySelectorAll('.module-panel').forEach(panel => panel.classList.remove('active'));
+        const target = document.getElementById('page-' + page);
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(button => button.classList.remove('active'));
+        const navButton = clickedButton || document.querySelector('.nav-btn[data-page="' + page + '"]');
+        if (navButton) navButton.classList.add('active');
+
+        document.getElementById('current-page-title').textContent = ADMIN_PAGE_TITLES[page] || 'MyBuddy Admin';
+        const historyButton = document.getElementById('history-btn');
+        historyButton.classList.toggle('hidden', !['bookings', 'referrals', 'reports', 'buddycoins'].includes(page));
+        document.getElementById('admin-sidebar').classList.remove('open');
+    }
+
+    function toggleAdminSidebar() {
+        document.getElementById('admin-sidebar').classList.toggle('open');
+    }
 
     async function init() {
         const { data: { session } } = await supabaseClient.auth.getSession();
