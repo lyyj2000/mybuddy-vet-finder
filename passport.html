@@ -39,10 +39,10 @@
   .Buddycoin-wallet-btn:hover { background: #FFFBEB; transform: scale(1.05); }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
-  .social-checkboxes { margin-bottom: 15px; text-align: left; z-index: 10; position: relative; }
-  .social-checkbox { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #2C3E50; }
-  .social-checkbox input[type="checkbox"] { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: #388E3C; }
-  .social-checkbox a { color: #388E3C; text-decoration: underline; }
+  .social-links { margin: 12px 0 4px; text-align: center; font-size: 12px; color: #78909C; position: relative; z-index: 10; }
+  .social-links a, .forgot-password-link { color: #388E3C; font-weight: 700; text-decoration: underline; }
+  .forgot-password-row { text-align: right; margin: -2px 0 12px; font-size: 13px; position: relative; z-index: 10; }
+  .auth-note { font-size: 12px; color: #78909C; text-align: center; margin: 10px 0 0; }
 
   /* PASSPORT CARD */
   .pet-card { background-color: #F4F9F4; border-radius: 8px; margin-bottom: 25px; position: relative; z-index: 10; border: 2px solid #388E3C; box-shadow: 0 5px 15px rgba(0,0,0,.1); display: flex; flex-direction: column; width: 100%; }
@@ -260,20 +260,29 @@
     <p class="subtitle">Official MyBuddy Travel Document</p>
     <input type="email" id="email" placeholder="Email address">
     <input type="password" id="password" placeholder="Password (min 6 characters)">
-    <div class="social-checkboxes">
-      <div class="social-checkbox">
-        <input type="checkbox" id="follow-fb">
-        <label for="follow-fb">Follow us on</label>
-        <a href="https://www.facebook.com/Mybuddy.sg" target="_blank" rel="noopener">Facebook</a>
-      </div>
-      <div class="social-checkbox">
-        <input type="checkbox" id="follow-ig">
-        <label for="follow-ig">Follow us on</label>
-        <a href="https://www.instagram.com/mybuddy_sg/" target="_blank" rel="noopener">Instagram</a>
-      </div>
-    </div>
     <button id="btn-signup" onclick="signUp()" style="margin-bottom:8px;">Sign Up</button>
     <button id="btn-signin" onclick="signIn()" style="background:#FFF; color:#388E3C; border: 2px solid #388E3C;">Log In</button>
+    <div class="forgot-password-row">
+      <a href="#" class="forgot-password-link" onclick="requestPasswordReset(); return false;">Forgot Password?</a>
+    </div>
+    <p class="social-links">Follow MyBuddy (optional):
+      <a href="https://www.facebook.com/Mybuddy.sg" target="_blank" rel="noopener">Facebook</a>
+      ·
+      <a href="https://www.instagram.com/mybuddy_sg/" target="_blank" rel="noopener">Instagram</a>
+    </p>
+  </div>
+</div>
+
+<!-- PASSWORD RESET VIEW -->
+<div class="container hidden" id="reset-password-view">
+  <div class="content">
+    <img src="logo.png" alt="MyBuddy Logo" class="logo">
+    <h1>Reset Password</h1>
+    <p class="subtitle">Choose a new password for your MyBuddy account.</p>
+    <input type="password" id="new-password" placeholder="New password (min 6 characters)" autocomplete="new-password">
+    <input type="password" id="confirm-new-password" placeholder="Confirm new password" autocomplete="new-password">
+    <button id="btn-save-password" onclick="saveNewPassword()">Save New Password</button>
+    <p class="auth-note">Your new password must contain at least 6 characters.</p>
   </div>
 </div>
 
@@ -382,6 +391,9 @@
   const SUPABASE_URL = "https://iriquwemmnvdorubcksi.supabase.co";
   const SUPABASE_KEY = "sb_publishable_RgPoktjsKsFBoD-0_l0-ig_Gh4SaZSh"; 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  db.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') showPasswordResetView();
+  });
   let currentUser = null;
   window.userProfile = null;
   let busy = false;
@@ -582,7 +594,6 @@
     const email = document.getElementById('email').value.trim(), password = document.getElementById('password').value;
     if (!validEmail(email)) return showCustomAlert("Check your email", "Please enter a valid email address.");
     if (password.length < 6) return showCustomAlert("Password too short", "Your password needs at least 6 characters.");
-    if (!document.getElementById('follow-fb').checked || !document.getElementById('follow-ig').checked) return showCustomAlert("Hold On! ✋", "Please tick both Facebook and Instagram to join the family.");
     busy = true; setAuthBusy(true);
     const { error } = await db.auth.signUp({ email, password });
     busy = false; setAuthBusy(false);
@@ -602,6 +613,57 @@
     if (error) return showCustomAlert("Log In Error", error.message);
     currentUser = data.user; await showDashboard(); await handleIncomingSave();
   }
+  async function requestPasswordReset() {
+    const email = document.getElementById('email').value.trim();
+    if (!validEmail(email)) {
+      return showCustomAlert("Enter Your Email", "Please enter your email address above, then select Forgot Password again.");
+    }
+
+    const link = document.querySelector('.forgot-password-link');
+    if (link) link.style.pointerEvents = 'none';
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo });
+    if (link) link.style.pointerEvents = '';
+
+    if (error) return showCustomAlert("Unable to Send Reset Email", error.message);
+    showCustomAlert(
+      "Check Your Email",
+      "If this email is registered with MyBuddy, we'll send you a password reset link. Please check your inbox and spam folder."
+    );
+  }
+
+  function showPasswordResetView() {
+    document.getElementById('auth-view')?.classList.add('hidden');
+    document.getElementById('dashboard-view')?.classList.add('hidden');
+    document.getElementById('reset-password-view')?.classList.remove('hidden');
+  }
+
+  async function saveNewPassword() {
+    const password = document.getElementById('new-password').value;
+    const confirmation = document.getElementById('confirm-new-password').value;
+    if (password.length < 6) {
+      return showCustomAlert("Password Too Short", "Your new password must contain at least 6 characters.");
+    }
+    if (password !== confirmation) {
+      return showCustomAlert("Passwords Don't Match", "Please enter the same password in both fields.");
+    }
+
+    const button = document.getElementById('btn-save-password');
+    button.disabled = true;
+    const { error } = await db.auth.updateUser({ password });
+    button.disabled = false;
+    if (error) return showCustomAlert("Password Update Failed", error.message);
+
+    await db.auth.signOut();
+    window.history.replaceState({}, document.title, window.location.pathname);
+    document.getElementById('new-password').value = '';
+    document.getElementById('confirm-new-password').value = '';
+    document.getElementById('reset-password-view').classList.add('hidden');
+    document.getElementById('auth-view').classList.remove('hidden');
+    document.getElementById('password').value = '';
+    showCustomAlert("Password Updated", "Your password has been changed successfully. Please log in with your new password.");
+  }
+
   async function signOut() { await db.auth.signOut(); location.reload(); }
 
   async function showDashboard() {
