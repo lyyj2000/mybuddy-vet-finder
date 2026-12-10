@@ -192,7 +192,7 @@
                         </div>
                         ${!showHistory ? `
                         <div style="display:flex; gap:8px;">
-                            <button class="btn-approve" style="padding:8px 12px; font-size:12px; flex:none;" onclick="approveReferral('${claimId}')">✅ Approve &amp; Award 50 🪙</button>
+                            <button class="btn-approve" style="padding:8px 12px; font-size:12px; flex:none;" onclick="approveReferral('${claimId}')">✅ Approve &amp; Award 100 🪙</button>
                             <button class="btn-reject" style="padding:8px 12px; font-size:12px; flex:none;" onclick="rejectReferral('${claimId}')">❌ Reject</button>
                         </div>` : `<span class="badge">${String(claim.claim_status || 'unknown').toUpperCase()}</span>`}
                     </div>
@@ -203,7 +203,7 @@
     }
 
     async function approveReferral(claimId) {
-        if (!confirm('Approve this referral and award 50 Buddycoins to the sender?')) return;
+        if (!confirm('Approve this referral and award 100 Buddycoins to the sender?')) return;
 
         const { data, error } = await supabaseClient.rpc('admin_approve_referral', {
             p_claim_id: claimId
@@ -218,7 +218,7 @@
             return;
         }
 
-        alert('Referral approved! 50 Buddycoins sent to the sender.');
+        alert('Referral approved! 100 Buddycoins sent to the sender.');
         await loadReferrals();
     }
 
@@ -284,7 +284,7 @@
                 <div class="btn-group">`;
                 
             if (!showHistory) {
-                html += `<button class="btn-approve" onclick="handleReport('${r.id}', '${r.user_id}', 'approved')">✅ Approve & Award 5 🪙</button>
+                html += `<button class="btn-approve" onclick="handleReport('${r.id}', '${r.user_id}', 'approved')">✅ Approve & Award 20 🪙</button>
                          <button class="btn-reject" onclick="handleReport('${r.id}', '${r.user_id}', 'rejected')">❌ Reject</button>`;
             } else {
                 let color = r.status === 'approved' ? '#10B981' : '#EF4444';
@@ -310,10 +310,10 @@
 
         if (status === 'approved') {
             const { data, error: tokenError } = await supabaseClient.rpc('award_tokens', {
-                p_user_id: userId, p_amount: 5, p_type: 'map_report', p_ref_id: reportId
+                p_user_id: userId, p_amount: 20, p_type: 'map_report', p_ref_id: reportId
             });
             if (tokenError) alert("Error awarding tokens: " + tokenError.message);
-            else if (data && data.success) alert("✅ Report approved and 5 Buddycoins awarded!");
+            else if (data && data.success) alert("✅ Report approved and 20 Buddycoins awarded!");
             else if (data && !data.success) alert("Report approved, but tokens not awarded: " + data.message);
         }
         loadReports();
@@ -355,7 +355,7 @@
             html += '<td style="padding: 8px;">';
             
             if (!showHistory) {
-                html += `<button class="btn-approve" style="padding: 4px 8px; font-size: 11px;" onclick="approveBooking('${b.id}', '${b.user_id}', '${b.reference_code}')">✅ Verify & Award 10 🪙</button>`;
+                html += `<button class="btn-approve" style="padding: 4px 8px; font-size: 11px;" onclick="approveBooking('${b.id}', '${b.user_id}', '${b.reference_code}')">✅ Verify & Award 30 🪙</button>`;
             } else {
                 html += `<span style="font-weight: 800; color: #10B981; font-size: 11px; text-transform: uppercase;">${b.status}</span>`;
             }
@@ -367,7 +367,7 @@
     }
 
     async function approveBooking(bookingId, userId, refCode) {
-        if (!confirm("Verify this booking and award 10 Buddycoins?")) return;
+        if (!confirm("Verify this booking and award 30 Buddycoins?")) return;
         
         const { data: updateData, error: updateError } = await supabaseClient.from('appointments')
             .update({ status: 'completed' }).eq('id', bookingId).select();
@@ -376,11 +376,11 @@
         if (!updateData || updateData.length === 0) return alert("Security Error: Permission denied.");
         
         const { data, error: tokenError } = await supabaseClient.rpc('award_tokens', {
-            p_user_id: userId, p_amount: 10, p_type: 'vendor_booking', p_ref_id: refCode
+            p_user_id: userId, p_amount: 30, p_type: 'vendor_booking', p_ref_id: refCode
         });
 
         if (tokenError) alert("Error: " + tokenError.message);
-        else alert("Booking verified and 10 Buddycoins awarded!");
+        else alert("Booking verified and 30 Buddycoins awarded!");
 
         loadBookings();
     }
