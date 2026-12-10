@@ -1403,9 +1403,8 @@ function restoreLostModalAfterMapPick() {
     panel.style.display = 'block';
     let html = '';
     for (const req of requests) {
-        const { data: sender } = await db.from('profiles').select('email').eq('id', req.sender_id).single();
         const { data: ping } = await db.from('active_pings').select('pet_name, place_name').eq('id', req.ping_id).single();
-        const senderName = sender ? sender.email.split('@')[0] : 'A buddy';
+        const senderName = 'A Buddy';
         const petName = ping ? ping.pet_name : 'their pet';
         const place = ping ? ping.place_name : 'the park';
 
