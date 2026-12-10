@@ -1439,12 +1439,31 @@ function restoreLostModalAfterMapPick() {
   }
 
   async function acceptRequest(requestId) {
-      await db.from('connect_requests').update({ status: 'accepted' }).eq('id', requestId);
-      loadConnectionRequests();
+      const { data, error } = await db.rpc('accept_connect_request', {
+          p_request_id: requestId
+      });
+
+      if (error) {
+          alert("Could not accept request: " + error.message);
+          return;
+      }
+
+      alert(data?.message || "Connection request accepted.");
+      await loadConnectionRequests();
   }
+
   async function declineRequest(requestId) {
-      await db.from('connect_requests').update({ status: 'declined' }).eq('id', requestId);
-      loadConnectionRequests();
+      const { data, error } = await db.rpc('decline_connect_request', {
+          p_request_id: requestId
+      });
+
+      if (error) {
+          alert("Could not decline request: " + error.message);
+          return;
+      }
+
+      alert(data?.message || "Connection request declined.");
+      await loadConnectionRequests();
   }
   async function verifyGPS(requestId, role) {
       if (!navigator.geolocation) return alert("Your browser does not support GPS.");
