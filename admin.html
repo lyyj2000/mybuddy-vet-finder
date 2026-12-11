@@ -72,7 +72,7 @@
 
       <section id="page-bookings" class="module-panel"><div class="page-intro"><h1>Booking Management</h1><p>Review and manage bookings submitted through MyBuddy services.</p></div><h2 class="section-title">📅 Vendor Bookings</h2><div id="bookings-container" class="table-wrap"><p class="loading-text">Loading bookings...</p></div></section>
 
-      <section id="page-buddycoins" class="module-panel"><div class="page-intro"><h1>Buddycoin Management</h1><p>Review reward activity and maintain a transparent transaction history.</p></div><div class="module-placeholder"><h2>Buddycoin controls are being prepared</h2><p>This area will include reward approvals, member balances, transaction history and the monthly booking reward limit. The existing reward functions remain unchanged for now.</p><span class="placeholder-tag">PLANNED MODULE · STAGE B</span></div></section>
+      <section id="page-buddycoins" class="module-panel"><div class="page-intro"><h1>Buddycoin Management</h1><p>Review reward activity and maintain a transparent transaction history.</p></div><h2 class="section-title">🐾 Click &amp; Connect — Meetup Reward Approvals</h2><p style="font-size:13px;color:#64748B;margin:0 0 14px;">Approve verified meetups to award 100 Buddycoins to the host and 50 Buddycoins to the seeker.</p><div id="meetup-rewards-container"><p class="loading-text">Loading meetup approvals...</p></div><div class="module-placeholder" style="margin-top:18px;"><h2>More Buddycoin controls coming later</h2><p>Member balances, transaction history and monthly reward-limit management will be added in a later stage.</p><span class="placeholder-tag">STAGE B · IN PROGRESS</span></div></section>
 
       <section id="page-passport" class="module-panel"><div class="page-intro"><h1>Pet Passport Management</h1><p>Support members with their pet profiles and passport records.</p></div><div class="module-placeholder"><h2>Pet Passport tools are being prepared</h2><p>This area will provide controlled support for pet records while preserving member privacy and database security.</p><span class="placeholder-tag">PLANNED MODULE · STAGE B</span></div></section>
 
@@ -157,6 +157,59 @@
     // =====================================================================
     //  REFERRALS
     // =====================================================================
+    async function loadMeetupRewards() {
+        const container = document.getElementById('meetup-rewards-container');
+        if (!container) return;
+        container.innerHTML = '<p class="loading-text">Loading meetup approvals...</p>';
+        const { data: meetups, error } = await supabaseClient.rpc('admin_list_meetup_rewards');
+        if (error) { container.innerHTML = '<p style="color:#DC2626;">Unable to load meetup approvals: ' + error.message + '</p>'; return; }
+        if (!meetups || meetups.length === 0) { container.innerHTML = '<p class="loading-text">No meetups are awaiting approval.</p>'; return; }
+        container.innerHTML = meetups.map(function(meetup) {
+            const requestId = meetup.id || meetup.request_id;
+            const status = String(meetup.status || 'pending_approval').replace(/_/g,' ').toUpperCase();
+            const date = meetup.created_at ? new Date(meetup.created_at).toLocaleString() : 'Date unavailable';
+            const host = meetup.receiver_id || 'Unknown';
+            const seeker = meetup.sender_id || 'Unknown';
+            return '<div class="report-card" style="margin-bottom:12px;"><div class="report-header" style="align-items:flex-start;gap:16px;flex-wrap:wrap;"><div style="min-width:260px;flex:1;">' +
+                '<h3 style="margin:0 0 8px;font-size:16px;">Click &amp; Connect Meetup</h3>' +
+                '<p style="margin:3px 0;font-size:12px;color:#64748B;">Date: ' + date + '</p>' +
+                '<p style="margin:6px 0;font-size:13px;"><strong>Host:</strong> ' + String(host).slice(0,8) + '… — <strong>100 Buddycoins</strong></p>' +
+                '<p style="margin:6px 0;font-size:13px;"><strong>Seeker:</strong> ' + String(seeker).slice(0,8) + '… — <strong>50 Buddycoins</strong></p>' +
+                '<span class="badge">' + status + '</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                '<button class="btn-approve" style="padding:8px 12px;font-size:12px;flex:none;" onclick="approveMeetup(\'' + requestId + '\')">✅ Approve &amp; Award 150 🪙</button>' +
+                '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="flagMeetup(\'' + requestId + '\')">⚑ Flag</button>' +
+                '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="rejectMeetup(\'' + requestId + '\')">❌ Reject</button></div></div></div>';
+        }).join('');
+    }
+
+    async function approveMeetup(requestId) {
+        if (!confirm('Approve this meetup? The host receives 100 Buddycoins and the seeker receives 50 Buddycoins.')) return;
+        const { data, error } = await supabaseClient.rpc('admin_approve_meetup', { p_request_id: requestId });
+        if (error) return alert('Meetup approval failed: ' + error.message);
+        if (!data || data.success !== true) return alert('Meetup was not approved: ' + (data && data.message ? data.message : 'The server did not confirm approval.'));
+        alert('Meetup approved! 100 Buddycoins awarded to the host and 50 to the seeker.');
+        await loadMeetupRewards();
+    }
+
+    async function flagMeetup(requestId) {
+        const reason = prompt('Why are you flagging this meetup for review?');
+        if (!reason || !reason.trim()) return;
+        const { data, error } = await supabaseClient.rpc('admin_flag_meetup', { p_request_id: requestId, p_reason: reason.trim() });
+        if (error) return alert('Could not flag meetup: ' + error.message);
+        if (data && data.success === false) return alert(data.message || 'Meetup was not flagged.');
+        alert('Meetup flagged for review.'); await loadMeetupRewards();
+    }
+
+    async function rejectMeetup(requestId) {
+        const reason = prompt('Please enter the reason for rejecting this meetup:');
+        if (!reason || !reason.trim()) return;
+        if (!confirm('Reject this meetup and do not award either participant?')) return;
+        const { data, error } = await supabaseClient.rpc('admin_reject_meetup', { p_request_id: requestId, p_reason: reason.trim() });
+        if (error) return alert('Meetup rejection failed: ' + error.message);
+        if (data && data.success === false) return alert(data.message || 'Meetup was not rejected.');
+        alert('Meetup rejected. No Buddycoins were awarded.'); await loadMeetupRewards();
+    }
+
     async function loadReferrals() {
         const container = document.getElementById('referrals-container');
         container.innerHTML = '<p class="loading-text">Loading referrals...</p>';
