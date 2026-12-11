@@ -48,9 +48,16 @@
       </div>
     </header>
 
-    <div id="auth-warning" class="hidden" style="text-align:center;margin:70px auto;max-width:500px;padding:25px;">
-      <h2>Access Denied</h2><p>You must log in with your admin account.</p>
-      <a href="passport.html?return_to=admin.html" style="display:inline-block;background:#1f7a4d;color:white;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:800;">Go to Passport to Log In</a>
+    <div id="auth-warning" class="hidden" style="text-align:center;margin:70px auto;max-width:500px;padding:25px;background:white;border:1px solid #E2E8F0;border-radius:14px;">
+      <h2>Admin Login</h2>
+      <p style="color:#64748B;">Sign in with your authorised MyBuddy Super Admin account.</p>
+      <div style="display:grid;gap:10px;max-width:340px;margin:20px auto;">
+        <input id="admin-login-email" type="email" autocomplete="username" placeholder="Admin email" value="lyyj2000@yahoo.com" style="padding:12px;border:1px solid #CBD5E1;border-radius:8px;font:inherit;">
+        <input id="admin-login-password" type="password" autocomplete="current-password" placeholder="Password" style="padding:12px;border:1px solid #CBD5E1;border-radius:8px;font:inherit;">
+        <button id="admin-login-button" onclick="adminLogin()" style="background:#1f7a4d;color:white;padding:12px;border:0;border-radius:8px;font-weight:800;cursor:pointer;">Log In to Admin</button>
+        <p id="admin-login-message" style="font-size:13px;color:#DC2626;margin:0;"></p>
+      </div>
+      <a href="passport.html" style="color:#1f7a4d;font-size:13px;">Return to Pet Passport</a>
     </div>
 
     <div id="dashboard-content" class="content-wrap">
@@ -118,6 +125,35 @@
 
     function toggleAdminSidebar() {
         document.getElementById('admin-sidebar').classList.toggle('open');
+    }
+
+    async function adminLogin() {
+        const email = document.getElementById('admin-login-email').value.trim();
+        const password = document.getElementById('admin-login-password').value;
+        const button = document.getElementById('admin-login-button');
+        const message = document.getElementById('admin-login-message');
+        message.textContent = '';
+        if (!email || !password) { message.textContent = 'Enter your admin email and password.'; return; }
+        button.disabled = true;
+        button.textContent = 'Signing in…';
+        try {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            const signedInEmail = String(data.user?.email || '').trim().toLowerCase();
+            if (signedInEmail !== ADMIN_EMAIL.toLowerCase()) {
+                await supabaseClient.auth.signOut();
+                throw new Error('This account is not authorised for Admin access. Please use the Super Admin email.');
+            }
+            currentUser = data.user;
+            document.getElementById('auth-warning').classList.add('hidden');
+            document.getElementById('dashboard-content').classList.remove('hidden');
+            loadAllData();
+        } catch (err) {
+            message.textContent = err.message || 'Unable to sign in.';
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Log In to Admin';
+        }
     }
 
     async function adminLogout() {
