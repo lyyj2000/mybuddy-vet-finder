@@ -957,6 +957,18 @@ function buildDirectory(query = "") {
     });
 }
 
+const requestedCategory = new URLSearchParams(window.location.search).get("category");
+
+if (["Vet", "Groomer", "Mall", "Training", "Dine"].includes(requestedCategory)) {
+    const categoryButton = document.querySelector(
+        `.service-card[data-cat="${requestedCategory}"]`
+    );
+
+    if (categoryButton) {
+        setCategory(requestedCategory, categoryButton);
+    }
+}
+  
 searchInput.addEventListener("focus", () => { buildDirectory(); directory.classList.add("open"); });
 searchInput.addEventListener("input", () => {
   const q = searchInput.value.trim();
