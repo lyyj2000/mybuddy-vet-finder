@@ -1463,13 +1463,14 @@ function restoreLostModalAfterMapPick() {
     if (!panel || !list) return;
     if (error || !requests || requests.length === 0) { panel.style.display = 'none'; return; }
 
-    // Hide duplicate rows for the same pair on the same ping,
-    // but keep separate meetup sessions between the same members.
-    const seenMeetups = new Set();
+    // Show only the newest request for each member pair. This prevents
+    // multiple cards for the same two buddies if an earlier meetup session
+    // left another accepted/pending request behind.
+    const seenPairs = new Set();
     const uniqueRequests = requests.filter(req => {
-        const key = [req.ping_id, req.sender_id, req.receiver_id].join(':');
-        if (seenMeetups.has(key)) return false;
-        seenMeetups.add(key);
+        const pairKey = [req.sender_id, req.receiver_id].sort().join(':');
+        if (seenPairs.has(pairKey)) return false;
+        seenPairs.add(pairKey);
         return true;
     });
 
