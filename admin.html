@@ -44,13 +44,13 @@
       <div class="top-actions">
         <span class="admin-pill">● ADMIN</span>
         <button id="history-btn" class="top-btn hidden" onclick="toggleHistory()">📜 View History</button>
-        <button class="top-btn logout-btn" onclick="supabaseClient.auth.signOut().then(()=>location.reload())">Log Out</button>
+        <button class="top-btn logout-btn" onclick="adminLogout()">Log Out</button>
       </div>
     </header>
 
     <div id="auth-warning" class="hidden" style="text-align:center;margin:70px auto;max-width:500px;padding:25px;">
       <h2>Access Denied</h2><p>You must log in with your admin account.</p>
-      <a href="passport.html" style="display:inline-block;background:#1f7a4d;color:white;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:800;">Go to Passport to Log In</a>
+      <a href="passport.html?return_to=admin.html" style="display:inline-block;background:#1f7a4d;color:white;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:800;">Go to Passport to Log In</a>
     </div>
 
     <div id="dashboard-content" class="content-wrap">
@@ -118,6 +118,11 @@
 
     function toggleAdminSidebar() {
         document.getElementById('admin-sidebar').classList.toggle('open');
+    }
+
+    async function adminLogout() {
+        await supabaseClient.auth.signOut();
+        window.location.href = 'passport.html?return_to=admin.html';
     }
 
     async function init() {
