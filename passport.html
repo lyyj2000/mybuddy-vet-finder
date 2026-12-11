@@ -1455,17 +1455,28 @@ function restoreLostModalAfterMapPick() {
     const { data: requests, error } = await db.from('connect_requests')
         .select('*')
         .or(`receiver_id.eq.${currentUser.id},sender_id.eq.${currentUser.id}`)
-        .in('status', ['pending', 'accepted']);
+        .in('status', ['pending', 'accepted'])
+        .order('created_at', { ascending: false });
 
     const panel = document.getElementById('requests-panel');
     const list = document.getElementById('connection-requests-list');
     if (!panel || !list) return;
     if (error || !requests || requests.length === 0) { panel.style.display = 'none'; return; }
 
+    // Hide duplicate rows for the same pair on the same ping,
+    // but keep separate meetup sessions between the same members.
+    const seenMeetups = new Set();
+    const uniqueRequests = requests.filter(req => {
+        const key = [req.ping_id, req.sender_id, req.receiver_id].join(':');
+        if (seenMeetups.has(key)) return false;
+        seenMeetups.add(key);
+        return true;
+    });
+
     panel.style.display = 'block';
     let html = '';
-    for (const req of requests) {
-        const { data: ping } = await db.from('active_pings').select('pet_name, place_name').eq('id', req.ping_id).single();
+    for (const req of uniqueRequests) {
+        const { data: ping } = await db.from('active_pings').select('pet_name, place_name').eq('id', req.ping_id).maybeSingle();
         const senderName = 'A Buddy';
         const petName = ping ? ping.pet_name : 'their pet';
         const place = ping ? ping.place_name : 'the park';
@@ -1489,12 +1500,12 @@ function restoreLostModalAfterMapPick() {
         } else if (req.status === 'accepted') {
             const isHost = currentUser.id === req.receiver_id;
             const role = isHost ? 'host' : 'seeker';
-            const reward = isHost ? '+20' : '+10';
+            const reward = isHost ? 100 : 50;
             const alreadyConfirmed = isHost ? req.host_confirmed_at : req.seeker_confirmed_at;
             html += `<div style="background: #F0FDF4; padding: 12px; border-radius: 8px; border: 1px solid #86EFAC; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
                     <div><div style="font-size: 14px; font-weight: 800; color: #15803D;">Connected with ${esc(senderName)}! 🎉</div>
-                    <div style="font-size: 12px; color: #166534; margin-top: 4px;">Meet up, then click below to earn ${reward} Buddycoins!</div></div>
-                    <button onclick="verifyGPS('${req.id}', '${role}')" style="background: ${alreadyConfirmed ? '#CBD5E1' : '#10B981'}; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 12px;" ${alreadyConfirmed ? 'disabled' : ''}>${alreadyConfirmed ? '⏳ Waiting for the other user...' : `📍 Confirm Meetup ${reward} 🪙`}</button></div>`;
+                    <div style="font-size: 12px; color: #166534; margin-top: 4px;">Meet up and confirm your GPS. ${reward} Buddycoins will be credited only after admin approval.</div></div>
+                    <button onclick="verifyGPS('${req.id}', '${role}')" style="background: ${alreadyConfirmed ? '#CBD5E1' : '#10B981'}; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 12px;" ${alreadyConfirmed ? 'disabled' : ''}>${alreadyConfirmed ? '⏳ Waiting for the other user...' : `📍 Confirm Meetup (+${reward} 🪙 after approval)`}</button></div>`;
         }
     }
     list.innerHTML = html;
@@ -1535,10 +1546,9 @@ function restoreLostModalAfterMapPick() {
           const { data, error } = await db.rpc('verify_meetup_gps', { p_request_id: requestId, p_role: role, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude });
           if (error) return alert("Error: " + error.message);
           alert(data.message);
-          if (data.success && data.message.includes('awarded')) {
-            if (window.userProfile) { window.userProfile.tokens += (role === 'host' ? 20 : 10); document.getElementById('token-balance').textContent = window.userProfile.tokens; }
-          }
-          loadConnectionRequests();
+          // GPS confirmation submits the meetup for review. Buddycoins are
+          // credited only by the admin approval workflow, never locally here.
+          await loadConnectionRequests();
         },
         (err) => alert("Could not get your location. Please enable GPS permissions in your browser."),
         { enableHighAccuracy: true }
