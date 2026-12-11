@@ -122,6 +122,7 @@
         historyButton.classList.toggle('hidden', !['bookings', 'referrals', 'reports', 'buddycoins'].includes(page));
         document.getElementById('admin-sidebar').classList.remove('open');
         // Preserve the selected Admin section across browser refreshes.
+        try { localStorage.setItem('mybuddy_admin_last_page', page); } catch (e) {}
         if (window.location.hash !== '#' + page) {
             history.replaceState(null, '', window.location.pathname + window.location.search + '#' + page);
         }
@@ -176,8 +177,11 @@
         currentUser = session.user;
         document.getElementById('auth-warning').classList.add('hidden');
         document.getElementById('dashboard-content').classList.remove('hidden');
-        const requestedPage = (window.location.hash || '').replace('#', '');
         const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit'];
+        let requestedPage = (window.location.hash || '').replace('#', '');
+        if (!allowedPages.includes(requestedPage)) {
+            try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
+        }
         showAdminPage(allowedPages.includes(requestedPage) ? requestedPage : 'overview');
         loadAllData();
     }
