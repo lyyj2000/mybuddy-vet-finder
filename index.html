@@ -1353,7 +1353,14 @@ async function dropPing(placeId, placeName) {
     }
 
     const petName = prompt("Who is joining you? (e.g. Max the Corgi)", "My Pet");
-    if (!petName) return;
+    if (!petName || !petName.trim()) return;
+
+    // Close the place popup as soon as the member confirms the pet name.
+    // This prevents the Tanjong Beach/place card remaining open behind the
+    // successful Click & Connect confirmation.
+    if (typeof map !== 'undefined' && map && typeof map.closePopup === 'function') {
+        map.closePopup();
+    }
 
     // Save the member's new check-in. After a confirmed location change,
     // the previous session is inactive, so this creates a fresh ping ID.
