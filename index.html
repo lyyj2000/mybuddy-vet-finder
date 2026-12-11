@@ -959,6 +959,8 @@ function buildDirectory(query = "") {
 
 const requestedCategory = new URLSearchParams(window.location.search).get("category");
 
+currentSpecies = "all"
+
 if (["Vet", "Groomer", "Mall", "Training", "Dine"].includes(requestedCategory)) {
     const categoryButton = document.querySelector(
         `.service-card[data-cat="${requestedCategory}"]`
