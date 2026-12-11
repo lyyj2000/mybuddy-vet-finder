@@ -1457,7 +1457,10 @@ function restoreLostModalAfterMapPick() {
           return;
       }
       if (!data || data.length === 0) {
-          list.innerHTML = '<p style="color:#64748B;font-size:12px;">No Buddycoin transactions found yet.</p>';
+          const balance = Number(window.userProfile?.tokens ?? document.getElementById('token-balance')?.textContent ?? 0);
+          list.innerHTML = balance > 0
+              ? '<p style="color:#92400E;font-size:12px;">Your current balance is ' + balance + ' Buddycoins, but no transaction rows were returned for this account. The balance is intact; the history record needs checking.</p>'
+              : '<p style="color:#64748B;font-size:12px;">No Buddycoin transactions found yet.</p>';
           return;
       }
       list.innerHTML = data.map(tx => {
@@ -1511,10 +1514,12 @@ function restoreLostModalAfterMapPick() {
 
   async function loadConnectionRequests() {
     if (!currentUser) return;
+    // Include completed rows when selecting the newest request per pair.
+    // Otherwise an older accepted request can reappear after the newer meetup
+    // has been approved and completed.
     const { data: requests, error } = await db.from('connect_requests')
         .select('*')
         .or(`receiver_id.eq.${currentUser.id},sender_id.eq.${currentUser.id}`)
-        .in('status', ['pending', 'accepted'])
         .order('created_at', { ascending: false });
 
     const panel = document.getElementById('requests-panel');
@@ -1533,9 +1538,12 @@ function restoreLostModalAfterMapPick() {
         return true;
     });
 
-    panel.style.display = 'block';
     let html = '';
     for (const req of uniqueRequests) {
+        // Completed meetups are intentionally removed from the active request
+        // area. Their reward remains visible in Buddycoin transaction history.
+        if (req.status === 'completed') continue;
+        if (!['pending', 'accepted'].includes(req.status)) continue;
         const { data: ping } = await db.from('active_pings').select('pet_name, place_name').eq('id', req.ping_id).maybeSingle();
         const senderName = 'A Buddy';
         const petName = ping ? ping.pet_name : 'their pet';
@@ -1576,6 +1584,12 @@ function restoreLostModalAfterMapPick() {
                     <button onclick="verifyGPS('${req.id}', '${role}')" style="background: ${alreadyConfirmed ? '#CBD5E1' : '#10B981'}; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 12px;" ${alreadyConfirmed ? 'disabled' : ''}>${alreadyConfirmed ? '⏳ Waiting for the other user...' : `📍 Confirm Meetup (+${reward} 🪙 after approval)`}</button></div>`;
         }
     }
+    if (!html.trim()) {
+        panel.style.display = 'none';
+        list.innerHTML = '';
+        return;
+    }
+    panel.style.display = 'block';
     list.innerHTML = html;
   }
 
