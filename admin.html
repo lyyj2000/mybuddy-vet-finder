@@ -162,25 +162,44 @@
         const container = document.getElementById('meetup-rewards-container');
         if (!container) return;
         container.innerHTML = '<p class="loading-text">Loading meetup approvals...</p>';
-        const { data: meetups, error } = await supabaseClient.rpc('admin_list_meetup_rewards');
-        if (error) { container.innerHTML = '<p style="color:#DC2626;">Unable to load meetup approvals: ' + error.message + '</p>'; return; }
-        if (!meetups || meetups.length === 0) { container.innerHTML = '<p class="loading-text">No meetups are awaiting approval.</p>'; return; }
-        container.innerHTML = meetups.map(function(meetup) {
-            const requestId = meetup.id || meetup.request_id;
-            const status = String(meetup.status || 'pending_approval').replace(/_/g,' ').toUpperCase();
-            const date = meetup.created_at ? new Date(meetup.created_at).toLocaleString() : 'Date unavailable';
-            const host = meetup.receiver_id || 'Unknown';
-            const seeker = meetup.sender_id || 'Unknown';
-            return '<div class="report-card" style="margin-bottom:12px;"><div class="report-header" style="align-items:flex-start;gap:16px;flex-wrap:wrap;"><div style="min-width:260px;flex:1;">' +
-                '<h3 style="margin:0 0 8px;font-size:16px;">Click &amp; Connect Meetup</h3>' +
-                '<p style="margin:3px 0;font-size:12px;color:#64748B;">Date: ' + date + '</p>' +
-                '<p style="margin:6px 0;font-size:13px;"><strong>Host:</strong> ' + String(host).slice(0,8) + '… — <strong>100 Buddycoins</strong></p>' +
-                '<p style="margin:6px 0;font-size:13px;"><strong>Seeker:</strong> ' + String(seeker).slice(0,8) + '… — <strong>50 Buddycoins</strong></p>' +
-                '<span class="badge">' + status + '</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                '<button class="btn-approve" style="padding:8px 12px;font-size:12px;flex:none;" onclick="approveMeetup(\'' + requestId + '\')">✅ Approve &amp; Award 150 🪙</button>' +
-                '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="flagMeetup(\'' + requestId + '\')">⚑ Flag</button>' +
-                '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="rejectMeetup(\'' + requestId + '\')">❌ Reject</button></div></div></div>';
-        }).join('');
+
+        try {
+            const rpcPromise = supabaseClient.rpc('admin_list_meetup_rewards');
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('The Supabase request took longer than 12 seconds. Please check the database function and connection.')), 12000)
+            );
+            const { data: meetups, error } = await Promise.race([rpcPromise, timeoutPromise]);
+
+            if (error) {
+                console.error('admin_list_meetup_rewards error:', error);
+                container.innerHTML = '<p style="color:#DC2626;">Unable to load meetup approvals: ' + error.message + '</p>';
+                return;
+            }
+            if (!meetups || meetups.length === 0) {
+                container.innerHTML = '<p class="loading-text">No meetups are awaiting approval.</p>';
+                return;
+            }
+
+            container.innerHTML = meetups.map(function(meetup) {
+                const requestId = meetup.id || meetup.request_id;
+                const status = String(meetup.status || 'pending_approval').replace(/_/g,' ').toUpperCase();
+                const date = meetup.created_at ? new Date(meetup.created_at).toLocaleString() : 'Date unavailable';
+                const host = meetup.receiver_id || 'Unknown';
+                const seeker = meetup.sender_id || 'Unknown';
+                return '<div class="report-card" style="margin-bottom:12px;"><div class="report-header" style="align-items:flex-start;gap:16px;flex-wrap:wrap;"><div style="min-width:260px;flex:1;">' +
+                    '<h3 style="margin:0 0 8px;font-size:16px;">Click &amp; Connect Meetup</h3>' +
+                    '<p style="margin:3px 0;font-size:12px;color:#64748B;">Date: ' + date + '</p>' +
+                    '<p style="margin:6px 0;font-size:13px;"><strong>Host:</strong> ' + String(host).slice(0,8) + '… — <strong>100 Buddycoins</strong></p>' +
+                    '<p style="margin:6px 0;font-size:13px;"><strong>Seeker:</strong> ' + String(seeker).slice(0,8) + '… — <strong>50 Buddycoins</strong></p>' +
+                    '<span class="badge">' + status + '</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                    '<button class="btn-approve" style="padding:8px 12px;font-size:12px;flex:none;" onclick="approveMeetup(\'' + requestId + '\')">✅ Approve &amp; Award 150 🪙</button>' +
+                    '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="flagMeetup(\'' + requestId + '\')">⚑ Flag</button>' +
+                    '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="rejectMeetup(\'' + requestId + '\')">❌ Reject</button></div></div></div>';
+            }).join('');
+        } catch (err) {
+            console.error('Meetup approvals loader failed:', err);
+            container.innerHTML = '<p style="color:#DC2626;">Meetup approvals could not load: ' + (err && err.message ? err.message : String(err)) + '</p>';
+        }
     }
 
     async function approveMeetup(requestId) {
