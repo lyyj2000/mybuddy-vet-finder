@@ -583,9 +583,20 @@
   function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
   function setAuthBusy(state) { document.getElementById('btn-signup').disabled = state; document.getElementById('btn-signin').disabled = state; }
 
+  function redirectAfterLoginIfRequested() {
+    const params = new URLSearchParams(window.location.search);
+    // Only allow the known same-site Admin page as a return destination.
+    if (params.get('return_to') === 'admin.html') {
+      window.location.href = 'admin.html';
+      return true;
+    }
+    return false;
+  }
+
   async function checkUser() {
     const { data } = await db.auth.getSession();
     if (data && data.session && data.session.user) {
+      if (redirectAfterLoginIfRequested()) return;
       currentUser = data.session.user; await showDashboard(); await handleIncomingSave();
     }
   }
@@ -611,6 +622,7 @@
     const { data, error } = await db.auth.signInWithPassword({ email, password });
     busy = false; setAuthBusy(false);
     if (error) return showCustomAlert("Log In Error", error.message);
+    if (redirectAfterLoginIfRequested()) return;
     currentUser = data.user; await showDashboard(); await handleIncomingSave();
   }
   async function requestPasswordReset() {
