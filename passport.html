@@ -967,7 +967,8 @@ async function submitLostReport(petId) {
   }
 
   function renderPetCard(pet) {
-    const tier = pet.tier || 'Standard', key = tierKey(tier);
+    const tier = (window.userProfile && window.userProfile.tier) || 'Red';
+    const key = tierKey(tier);
     const serial = cleanText(pet.serial_number, 20) || 'MB-000000';
     const displayName = cleanText(pet.name, 24) || 'UNNAMED';
     const species = cleanText(pet.species, 20) || 'DOG';
