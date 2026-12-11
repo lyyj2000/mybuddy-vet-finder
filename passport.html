@@ -1562,10 +1562,11 @@ function restoreLostModalAfterMapPick() {
             const role = isHost ? 'host' : 'seeker';
             const reward = isHost ? 100 : 50;
             const alreadyConfirmed = isHost ? req.host_confirmed_at : req.seeker_confirmed_at;
-            const acceptedTitle = isHost ? 'You accepted this meetup request! 🎉' : 'Your meetup request has been accepted! 🎉';
+            const hostDisplayName = (petName && petName !== 'their pet') ? petName : 'Your buddy';
+            const acceptedTitle = isHost ? 'You accepted this meetup request! 🎉' : hostDisplayName + ' accepted your meetup request! 🎉';
             const acceptedMessage = isHost
                 ? 'Your buddy is ready to meet. Enjoy your time together! Confirm your GPS when you meet.'
-                : 'Alpha has accepted your request. Your meetup is arranged — enjoy your time together! Confirm your GPS when you meet.';
+                : hostDisplayName + ' has accepted your request. Your meetup is arranged — enjoy your time together! Confirm your GPS when you meet.';
             const statusMessage = alreadyConfirmed
                 ? 'Your GPS is confirmed. We are waiting for the other participant.'
                 : acceptedMessage + ' ' + reward + ' Buddycoins will be credited only after Admin approval.';
