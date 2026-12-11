@@ -1562,9 +1562,16 @@ function restoreLostModalAfterMapPick() {
             const role = isHost ? 'host' : 'seeker';
             const reward = isHost ? 100 : 50;
             const alreadyConfirmed = isHost ? req.host_confirmed_at : req.seeker_confirmed_at;
+            const acceptedTitle = isHost ? 'You accepted this meetup request! 🎉' : 'Your meetup request has been accepted! 🎉';
+            const acceptedMessage = isHost
+                ? 'Your buddy is ready to meet. Enjoy your time together! Confirm your GPS when you meet.'
+                : 'Alpha has accepted your request. Your meetup is arranged — enjoy your time together! Confirm your GPS when you meet.';
+            const statusMessage = alreadyConfirmed
+                ? 'Your GPS is confirmed. We are waiting for the other participant.'
+                : acceptedMessage + ' ' + reward + ' Buddycoins will be credited only after Admin approval.';
             html += `<div style="background: #F0FDF4; padding: 12px; border-radius: 8px; border: 1px solid #86EFAC; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
-                    <div><div style="font-size: 14px; font-weight: 800; color: #15803D;">Connected with ${esc(senderName)}! 🎉</div>
-                    <div style="font-size: 12px; color: #166534; margin-top: 4px;">Meet up and confirm your GPS. ${reward} Buddycoins will be credited only after admin approval.</div></div>
+                    <div><div style="font-size: 14px; font-weight: 800; color: #15803D;">${acceptedTitle}</div>
+                    <div style="font-size: 12px; color: #166534; margin-top: 4px;">${esc(statusMessage)}</div></div>
                     <button onclick="verifyGPS('${req.id}', '${role}')" style="background: ${alreadyConfirmed ? '#CBD5E1' : '#10B981'}; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 12px;" ${alreadyConfirmed ? 'disabled' : ''}>${alreadyConfirmed ? '⏳ Waiting for the other user...' : `📍 Confirm Meetup (+${reward} 🪙 after approval)`}</button></div>`;
         }
     }
@@ -1630,11 +1637,46 @@ function restoreLostModalAfterMapPick() {
                 <div style="font-size: 12px; font-weight: 600; color: #92400E;">${esc(alert.message)}</div>
                 <div style="display: flex; gap: 8px;">
                   <button onclick="markAlertRead('${alert.id}')" style="flex: 1; background: #F59E0B; color: white; border: none; padding: 7px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">Dismiss</button>
-                  <button onclick="window.location.href='index.html'" style="flex: 1; background: #10B981; color: white; border: none; padding: 7px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">Connect</button>
+                  <button onclick="connectFromBuddyAlert('${alert.id}', '${alert.ping_id || ''}')" style="flex: 1; background: #10B981; color: white; border: none; padding: 7px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">Connect</button>
                 </div></div>`;
       });
       list.innerHTML = html;
   }
+  async function connectFromBuddyAlert(alertId, pingId) {
+      if (!currentUser) return;
+      if (!pingId) {
+          await db.from('notifications').update({ is_read: true }).eq('id', alertId);
+          await loadBuddyAlerts();
+          showCustomAlert('Buddy Alert', 'This check-in alert has been dismissed because it has no active pin reference.');
+          return;
+      }
+      const { data: ping, error: pingError } = await db.from('active_pings')
+          .select('id, user_id')
+          .eq('id', pingId)
+          .maybeSingle();
+      if (pingError || !ping || ping.user_id === currentUser.id) {
+          await db.from('notifications').update({ is_read: true }).eq('id', alertId);
+          await loadBuddyAlerts();
+          showCustomAlert('Check-in ended', 'This buddy is no longer available at that check-in. The alert has been dismissed.');
+          return;
+      }
+      const { error: requestError } = await db.from('connect_requests').insert({
+          sender_id: currentUser.id,
+          receiver_id: ping.user_id,
+          ping_id: ping.id
+      });
+      if (requestError && requestError.code !== '23505') {
+          showCustomAlert('Could not connect', requestError.message);
+          return;
+      }
+      await db.from('notifications').update({ is_read: true }).eq('id', alertId);
+      await loadBuddyAlerts();
+      await loadConnectionRequests();
+      showCustomAlert('Connection request sent! 🐾', requestError
+          ? 'You have already sent a request to this buddy.'
+          : 'Your connection request has been sent. Your buddy will see it in their Passport.');
+  }
+
   async function markAlertRead(alertId) {
       await db.from('notifications').update({ is_read: true }).eq('id', alertId);
       loadBuddyAlerts();
