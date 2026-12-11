@@ -299,7 +299,18 @@
         <div class="Buddycoin-balance"><span class="Buddycoin-icon">🪙</span> <span id="token-balance">0</span></div>
         <div id="upgrade-reminder" style="font-size: 11px; color: #FDE047; font-weight: 800; margin-top: 6px; animation: pulse 1.5s infinite;"></div>
       </div>
-      <button class="Buddycoin-wallet-btn" onclick="showTokenInfo()">Earn / Redeem</button>
+      <div style="display:flex;flex-direction:column;gap:7px;align-items:flex-end;">
+        <button class="Buddycoin-wallet-btn" onclick="showTokenInfo()">Earn / Redeem</button>
+        <button onclick="toggleBuddycoinHistory()" style="background:rgba(255,255,255,.18);color:white;border:1px solid rgba(255,255,255,.55);padding:6px 10px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">View Coin History</button>
+      </div>
+    </div>
+
+    <div id="buddycoin-history-panel" style="display:none;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:14px;margin:-8px 0 20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;color:#166534;font-size:14px;">🪙 Buddycoin Transaction History</h3>
+        <button onclick="toggleBuddycoinHistory()" style="border:0;background:#E2E8F0;border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer;">Close</button>
+      </div>
+      <div id="buddycoin-history-list">Open to load your transactions.</div>
     </div>
 
     <!-- WHATSAPP PANEL -->
@@ -452,7 +463,7 @@
   });
 
   window.showTokenInfo = function() {
-    showCustomAlert("🪙 MyBuddy Buddycoins", `Engage with the MyBuddy Map to earn Buddycoins:\n\n🤝 Refer a friend (+50)\n🐾 Host a park outing (+20)\n🚨 Help find a lost pet (+100)\n🏥 Review a clinic/cafe/groomer (+10)\n📅 Book an appointment via MyBuddy (+10)\n\nRedeem Buddycoins for:\n🎁 Pet treats & toys\n⭐️ Premium features\n🎟️ Event discounts\n\nReach ${TOKEN_THRESHOLD} Buddycoins or invite 3 friends to upgrade your pet to Silver for FREE!`, "Let's Go!");
+    showCustomAlert("🪙 MyBuddy Buddycoins", `Earn Buddycoins:\n\n🐾 Host a verified Click & Connect meetup (+100)\n🐾 Join a verified Click & Connect meetup (+50)\n🤝 Refer a friend (+50)\n📅 Complete an eligible booking (+30)\n💬 Submit an approved community contribution (+20)\n\nMeetup rewards are credited only after both participants confirm GPS and an Admin approves the meetup.\n\nRedeem Buddycoins for:\n🎁 Pet treats & toys\n⭐️ Premium features\n🎟️ Event discounts\n\nReach ${TOKEN_THRESHOLD} Buddycoins or invite 3 friends to upgrade your pet to Silver for FREE!`, "Let's Go!");
   };
 
   window.showSecretaryInfo = function() {
@@ -1423,6 +1434,42 @@ function restoreLostModalAfterMapPick() {
   // =====================================================================
   //  MY REPORTS & CONNECTIONS & ALERTS
   // =====================================================================
+  let buddycoinHistoryOpen = false;
+  async function toggleBuddycoinHistory() {
+      buddycoinHistoryOpen = !buddycoinHistoryOpen;
+      const panel = document.getElementById('buddycoin-history-panel');
+      if (!panel) return;
+      panel.style.display = buddycoinHistoryOpen ? 'block' : 'none';
+      if (buddycoinHistoryOpen) await loadBuddycoinHistory();
+  }
+
+  async function loadBuddycoinHistory() {
+      const list = document.getElementById('buddycoin-history-list');
+      if (!list || !currentUser) return;
+      list.innerHTML = 'Loading transactions…';
+      const { data, error } = await db.from('token_transactions')
+          .select('amount, transaction_type, created_at')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false })
+          .limit(30);
+      if (error) {
+          list.innerHTML = '<p style="color:#B91C1C;font-size:12px;">Unable to load Buddycoin history: ' + esc(error.message) + '</p>';
+          return;
+      }
+      if (!data || data.length === 0) {
+          list.innerHTML = '<p style="color:#64748B;font-size:12px;">No Buddycoin transactions found yet.</p>';
+          return;
+      }
+      list.innerHTML = data.map(tx => {
+          const amount = Number(tx.amount) || 0;
+          const label = String(tx.transaction_type || 'Buddycoin activity').replace(/_/g,' ');
+          const date = tx.created_at ? new Date(tx.created_at).toLocaleString() : '';
+          return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;background:white;border:1px solid #E2E8F0;border-radius:8px;padding:9px 10px;margin-bottom:7px;">' +
+              '<div><div style="font-size:12px;font-weight:800;color:#334155;text-transform:capitalize;">' + esc(label) + '</div><div style="font-size:10px;color:#64748B;margin-top:3px;">' + esc(date) + '</div></div>' +
+              '<strong style="white-space:nowrap;color:' + (amount >= 0 ? '#15803D' : '#B91C1C') + ';">' + (amount >= 0 ? '+' : '') + amount + ' 🪙</strong></div>';
+      }).join('');
+  }
+
   function toggleUserReports() {
       showUserHistory = !showUserHistory;
       const btn = document.getElementById('user-history-btn');
