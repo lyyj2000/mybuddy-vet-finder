@@ -1710,6 +1710,11 @@ async function sendConnectRequest(receiverId, pingId) {
     } else {
         alert("Connection request sent! 🐾 They will see it in their Passport.");
     }
+
+    // Close the Leaflet popup after the Connect action so the user
+    // does not have to tap the map's X manually.
+    if (typeof map !== 'undefined' && map) map.closePopup();
+    await loadActivePings();
 }
 
 async function endMyClickConnectSession(successMessage) {
