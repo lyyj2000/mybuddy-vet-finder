@@ -48,7 +48,7 @@
       </div>
     </header>
 
-    <div id="auth-warning" class="hidden" style="text-align:center;margin:70px auto;max-width:500px;padding:25px;background:white;border:1px solid #E2E8F0;border-radius:14px;">
+    <div id="auth-warning" style="text-align:center;margin:70px auto;max-width:500px;padding:25px;background:white;border:1px solid #E2E8F0;border-radius:14px;">
       <h2>Admin Login</h2>
       <p style="color:#64748B;">Sign in with your authorised MyBuddy Super Admin account.</p>
       <div style="display:grid;gap:10px;max-width:340px;margin:20px auto;">
@@ -60,7 +60,7 @@
       <a href="passport.html" style="color:#1f7a4d;font-size:13px;">Return to Pet Passport</a>
     </div>
 
-    <div id="dashboard-content" class="content-wrap">
+    <div id="dashboard-content" class="content-wrap hidden">
       <section id="page-overview" class="module-panel active">
         <div class="welcome-panel"><div><h1>Welcome to MyBuddy Admin</h1><p>Your central place to manage members, bookings, Buddycoins and the MyBuddy pet community.</p></div><div class="welcome-icon">🐶</div></div>
         <div class="section-heading">What would you like to manage?</div>
@@ -164,13 +164,14 @@
     async function init() {
         const { data: { session } } = await supabaseClient.auth.getSession();
         
-        if (!session || session.user.email !== ADMIN_EMAIL) {
+        if (!session || String(session.user.email || '').trim().toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
             document.getElementById('dashboard-content').classList.add('hidden');
             document.getElementById('auth-warning').classList.remove('hidden');
             return;
         }
-
         currentUser = session.user;
+        document.getElementById('auth-warning').classList.add('hidden');
+        document.getElementById('dashboard-content').classList.remove('hidden');
         loadAllData();
     }
 
