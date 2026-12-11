@@ -1566,9 +1566,12 @@ function restoreLostModalAfterMapPick() {
       panel.style.display = 'block';
       let html = '';
       alerts.forEach(alert => {
-        html += `<div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #FEF3C7; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        html += `<div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #FEF3C7; display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px;">
                 <div style="font-size: 12px; font-weight: 600; color: #92400E;">${esc(alert.message)}</div>
-                <button onclick="markAlertRead('${alert.id}')" style="background: #F59E0B; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer;">Dismiss</button></div>`;
+                <div style="display: flex; gap: 8px;">
+                  <button onclick="markAlertRead('${alert.id}')" style="flex: 1; background: #F59E0B; color: white; border: none; padding: 7px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">Dismiss</button>
+                  <button onclick="window.location.href='index.html'" style="flex: 1; background: #10B981; color: white; border: none; padding: 7px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">Connect</button>
+                </div></div>`;
       });
       list.innerHTML = html;
   }
