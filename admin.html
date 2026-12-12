@@ -415,8 +415,17 @@ const { data: members, error } = await supabaseClient
                 </div>
                 <p id="member-tier-message" class="loading-text" style="margin:9px 0 0;">Tier changes require an authorised admin action and are recorded in the audit log.</p>
             </div>
-            <div class="member-drawer-note">
-                Account suspension and restoration controls will be connected next. Opening this panel does not change any member data.
+            <div class="member-detail-section">
+                <h3>Account access</h3>
+                <p class="loading-text" style="margin:0 0 10px;">Current status: <strong style="text-transform:capitalize;">${safeText(status)}</strong></p>
+                <label class="member-detail-label" for="member-status-reason">Reason for account change (required)</label>
+                <textarea id="member-status-reason" maxlength="1000" rows="3" placeholder="Enter the reason (minimum 5 characters)" style="width:100%;box-sizing:border-box;margin-top:7px;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical;"></textarea>
+                <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:10px;">
+                    <button type="button" class="btn-approve" style="background:#b7791f;flex:none;display:${status === "active" ? "inline-flex" : "none"};" onclick="updateMemberAccountStatus('${safeText(member.id)}', 'suspended')">Suspend member</button>
+                    <button type="button" class="btn-approve" style="background:#b83d36;flex:none;display:${status === "active" ? "inline-flex" : "none"};" onclick="updateMemberAccountStatus('${safeText(member.id)}', 'deactivated')">Deactivate member</button>
+                    <button type="button" class="btn-approve" style="background:#16834f;flex:none;display:${status !== "active" ? "inline-flex" : "none"};" onclick="updateMemberAccountStatus('${safeText(member.id)}', 'active')">Restore member</button>
+                </div>
+                <p id="member-status-message" class="loading-text" style="margin:9px 0 0;">All account changes require a reason and confirmation, and are recorded in the admin audit log.</p>
             </div>
         `;
 
@@ -460,6 +469,56 @@ const { data: members, error } = await supabaseClient
 
         member.tier = newTier;
         message.textContent = 'Membership updated to ' + newTier + '. Audit record saved.';
+        await loadMembers();
+        openMemberDetails(memberId);
+    }
+
+    async function updateMemberAccountStatus(memberId, newStatus) {
+        const member = memberRecords.find(item => String(item.id) === String(memberId));
+        const reasonInput = document.getElementById('member-status-reason');
+        const message = document.getElementById('member-status-message');
+        if (!member || !reasonInput || !message) return;
+        const reason = reasonInput.value.trim();
+        if (reason.length < 5) {
+            message.textContent = 'Please enter a reason of at least 5 characters.';
+            reasonInput.focus();
+            return;
+        }
+        if (reason.length > 1000) {
+            message.textContent = 'The reason cannot exceed 1000 characters.';
+            return;
+        }
+        if (!['active', 'suspended', 'deactivated'].includes(newStatus)) return;
+        const actionLabel = newStatus === 'active' ? 'restore' : newStatus === 'suspended' ? 'suspend' : 'deactivate';
+        const currentStatus = String(member.account_status || 'active').toLowerCase();
+        if (currentStatus === newStatus) {
+            message.textContent = 'This account already has that status.';
+            return;
+        }
+        const warning = newStatus === 'deactivated'
+            ? 'Deactivation will restrict this member account. You can restore it later.'
+            : newStatus === 'suspended'
+                ? 'Suspension will restrict this member account.'
+                : 'This will restore the member account access.';
+        if (!confirm('Are you sure you want to ' + actionLabel + ' ' + (member.email || 'this member') + '?\n\n' + warning + '\n\nReason: ' + reason)) return;
+        message.textContent = 'Updating account status...';
+        const buttons = document.querySelectorAll('#member-drawer-content button');
+        buttons.forEach(button => button.disabled = true);
+        const { data, error } = await supabaseClient.rpc('set_member_account_status', {
+            p_target_user_id: memberId,
+            p_new_status: newStatus,
+            p_reason: reason
+        });
+        buttons.forEach(button => button.disabled = false);
+        if (error) {
+            console.error('set_member_account_status error:', error);
+            message.textContent = 'Unable to update account status: ' + error.message;
+            return;
+        }
+        if (!data || data.success !== true) {
+            message.textContent = data?.message || 'The server did not confirm the account status change.';
+            return;
+        }
         await loadMembers();
         openMemberDetails(memberId);
     }
