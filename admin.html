@@ -563,6 +563,53 @@ const { data: members, error } = await supabaseClient
         openMemberDetails(memberId);
     }
 
+
+    function myBuddyConfirm(message, actionLabel) {
+        return new Promise(resolve => {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:20px;';
+            const dialog = document.createElement('div');
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'mybuddy-confirm-title');
+            dialog.style.cssText = 'width:min(460px,100%);background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.28);padding:24px;color:#17231d;font-family:inherit;';
+            const title = document.createElement('h2');
+            title.id = 'mybuddy-confirm-title';
+            title.textContent = 'MyBuddy.sg';
+            title.style.cssText = 'margin:0 0 8px;font-size:21px;color:#164b35;';
+            const subtitle = document.createElement('p');
+            subtitle.textContent = 'Admin Control Centre';
+            subtitle.style.cssText = 'margin:0 0 18px;color:#64748b;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;';
+            const body = document.createElement('p');
+            body.textContent = message;
+            body.style.cssText = 'margin:0 0 22px;line-height:1.6;white-space:pre-wrap;font-size:14px;';
+            const actions = document.createElement('div');
+            actions.style.cssText = 'display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;';
+            const cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.textContent = 'Cancel';
+            cancel.style.cssText = 'border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer;';
+            const confirm = document.createElement('button');
+            confirm.type = 'button';
+            confirm.textContent = actionLabel ? actionLabel.charAt(0).toUpperCase() + actionLabel.slice(1) : 'Confirm';
+            confirm.style.cssText = 'border:0;background:#16834f;color:#fff;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer;';
+            const finish = value => {
+                overlay.remove();
+                resolve(value);
+            };
+            cancel.addEventListener('click', () => finish(false));
+            confirm.addEventListener('click', () => finish(true));
+            overlay.addEventListener('click', event => {
+                if (event.target === overlay) finish(false);
+            });
+            dialog.append(title, subtitle, body, actions);
+            actions.append(cancel, confirm);
+            overlay.appendChild(dialog);
+            document.body.appendChild(overlay);
+            cancel.focus();
+        });
+    }
+
     async function updateMemberAccountStatus(memberId, newStatus) {
         const member = memberRecords.find(item => String(item.id) === String(memberId));
         const reasonInput = document.getElementById('member-status-reason');
@@ -590,7 +637,7 @@ const { data: members, error } = await supabaseClient
             : newStatus === 'suspended'
                 ? 'Suspension will restrict this member account.'
                 : 'This will restore the member account access.';
-        if (!confirm('Are you sure you want to ' + actionLabel + ' ' + (member.email || 'this member') + '?\n\n' + warning + '\n\nReason: ' + reason)) return;
+        const confirmed = await myBuddyConfirm('Are you sure you want to ' + actionLabel + ' ' + (member.email || 'this member') + '?\n\n' + warning + '\n\nReason: ' + reason, actionLabel);\n        if (!confirmed) return;
         message.textContent = 'Updating account status...';
         const buttons = document.querySelectorAll('#member-drawer-content button');
         buttons.forEach(button => button.disabled = true);
