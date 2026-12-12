@@ -637,7 +637,8 @@ const { data: members, error } = await supabaseClient
             : newStatus === 'suspended'
                 ? 'Suspension will restrict this member account.'
                 : 'This will restore the member account access.';
-        const confirmed = await myBuddyConfirm('Are you sure you want to ' + actionLabel + ' ' + (member.email || 'this member') + '?\n\n' + warning + '\n\nReason: ' + reason, actionLabel);\n        if (!confirmed) return;
+        const confirmed = await myBuddyConfirm('Are you sure you want to ' + actionLabel + ' ' + (member.email || 'this member') + '?\n\n' + warning + '\n\nReason: ' + reason, actionLabel);
+        if (!confirmed) return;
         message.textContent = 'Updating account status...';
         const buttons = document.querySelectorAll('#member-drawer-content button');
         buttons.forEach(button => button.disabled = true);
