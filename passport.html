@@ -604,11 +604,30 @@
     return false;
   }
 
+  async function ensureAccountActive() {
+    const { data, error } = await db.rpc('is_current_member_active');
+    if (error) {
+      console.error('Account status check failed:', error);
+      showCustomAlert("Unable to Verify Account", "Please try again. Your account status could not be verified.");
+      return false;
+    }
+    if (data !== true) {
+      await db.auth.signOut();
+      currentUser = null;
+      window.userProfile = null;
+      showCustomAlert("Account Access Restricted", "This MyBuddy account is currently suspended or deactivated. Please contact MyBuddy.sg support if you believe this is an error.");
+      return false;
+    }
+    return true;
+  }
+
   async function checkUser() {
     const { data } = await db.auth.getSession();
     if (data && data.session && data.session.user) {
       if (redirectAfterLoginIfRequested()) return;
-      currentUser = data.session.user; await showDashboard(); await handleIncomingSave();
+      currentUser = data.session.user;
+      if (!(await ensureAccountActive())) return;
+      await showDashboard(); await handleIncomingSave();
     }
   }
   async function signUp() {
@@ -634,7 +653,9 @@
     busy = false; setAuthBusy(false);
     if (error) return showCustomAlert("Log In Error", error.message);
     if (redirectAfterLoginIfRequested()) return;
-    currentUser = data.user; await showDashboard(); await handleIncomingSave();
+    currentUser = data.user;
+    if (!(await ensureAccountActive())) return;
+    await showDashboard(); await handleIncomingSave();
   }
   async function requestPasswordReset() {
     const email = document.getElementById('email').value.trim();
