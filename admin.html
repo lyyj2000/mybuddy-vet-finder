@@ -71,7 +71,7 @@
       <h2>Admin Login</h2>
       <p style="color:#64748B;">Sign in with your authorised MyBuddy Super Admin account.</p>
       <div style="display:grid;gap:10px;max-width:340px;margin:20px auto;">
-        <input id="admin-login-email" type="email" autocomplete="username" placeholder="Admin email" value="lyyj2000@yahoo.com" style="padding:12px;border:1px solid #CBD5E1;border-radius:8px;font:inherit;">
+        <input id="admin-login-email" type="email" autocomplete="username" placeholder="Admin email"  style="padding:12px;border:1px solid #CBD5E1;border-radius:8px;font:inherit;">
         <input id="admin-login-password" type="password" autocomplete="current-password" placeholder="Password" style="padding:12px;border:1px solid #CBD5E1;border-radius:8px;font:inherit;">
         <button id="admin-login-button" onclick="adminLogin()" style="background:#1f7a4d;color:white;padding:12px;border:0;border-radius:8px;font-weight:800;cursor:pointer;">Log In to Admin</button>
         <p id="admin-login-message" style="font-size:13px;color:#DC2626;margin:0;"></p>
@@ -143,7 +143,16 @@
 
       <section id="page-reports" class="module-panel"><div class="page-intro"><h1>Map Reports</h1><p>Review community reports and supporting evidence.</p></div><div id="reports-container"><p class="loading-text">Loading reports...</p></div></section>
 
-      <section id="page-audit" class="module-panel"><div class="page-intro"><h1>Audit &amp; Security</h1><p>Review administrative activity and platform safeguards.</p></div><div class="module-placeholder"><h2>Audit and security tools are being prepared</h2><p>This area will include administrative audit history, role-based access and security review tools. Existing Supabase permissions are not changed by this update.</p><span class="placeholder-tag">PLANNED MODULE · STAGE C</span></div></section>
+      <section id="page-audit" class="module-panel">
+        <div class="page-intro"><h1>Member Account Audit History</h1><p>Review member suspensions, deactivations and restorations.</p></div>
+        <div class="report-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div><h2 style="margin:0 0 5px;font-size:17px;">Account status changes</h2><p style="margin:0;color:#718078;font-size:12px;">Latest 200 recorded actions. Visible to Super Admins only.</p></div>
+            <button class="top-btn" onclick="loadMemberAccountAudit()" style="background:#1f7a4d;color:white;border:0;">Refresh history</button>
+          </div>
+          <div id="member-account-audit-container" style="margin-top:18px;"><p class="loading-text">Audit history will appear here.</p></div>
+        </div>
+      </section>
     </div>
 
       <div id="member-drawer-backdrop" class="member-drawer-backdrop" onclick="closeMemberDetails()"></div>
@@ -165,10 +174,33 @@
     const SUPABASE_KEY = "sb_publishable_RgPoktjsKsFBoD-0_l0-ig_Gh4SaZSh"; 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     
-    const ADMIN_EMAIL = "lyyj2000@yahoo.com";
     let currentUser = null;
+    let currentRole = null;
     let showHistory = false;
     let memberRecords = [];
+
+    async function getCurrentAdminRole() {
+        const { data: isSuperAdmin, error: superError } = await supabaseClient.rpc('has_admin_role', {
+            allowed_roles: ['super_admin']
+        });
+        if (superError) throw superError;
+        if (isSuperAdmin === true) return 'super_admin';
+        const { data: isAdmin, error: adminError } = await supabaseClient.rpc('has_admin_role', {
+            allowed_roles: ['admin']
+        });
+        if (adminError) throw adminError;
+        return isAdmin === true ? 'admin' : null;
+    }
+
+    function setAdminWorkspace(user, role) {
+        currentUser = user;
+        currentRole = role;
+        document.getElementById('auth-warning').classList.add('hidden');
+        document.getElementById('dashboard-content').classList.remove('hidden');
+        const pill = document.querySelector('.admin-pill');
+        if (pill) pill.textContent = role === 'super_admin' ? '● SUPER ADMIN' : '● ADMIN';
+        loadAllData();
+    }
 
     const ADMIN_PAGE_TITLES = {
         overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
@@ -194,6 +226,8 @@
         if (window.location.hash !== '#' + page) {
             history.replaceState(null, '', window.location.pathname + window.location.search + '#' + page);
         }
+        if (page === 'audit') loadMemberAccountAudit();
+        if (page === 'members') loadMembers();
     }
 
     function toggleAdminSidebar() {
@@ -212,15 +246,12 @@
         try {
             const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) throw error;
-            const signedInEmail = String(data.user?.email || '').trim().toLowerCase();
-            if (signedInEmail !== ADMIN_EMAIL.toLowerCase()) {
+            const role = await getCurrentAdminRole();
+            if (!role) {
                 await supabaseClient.auth.signOut();
-                throw new Error('This account is not authorised for Admin access. Please use the Super Admin email.');
+                throw new Error('This account does not have an authorised MyBuddy Admin role.');
             }
-            currentUser = data.user;
-            document.getElementById('auth-warning').classList.add('hidden');
-            document.getElementById('dashboard-content').classList.remove('hidden');
-            loadAllData();
+            setAdminWorkspace(data.user, role);
         } catch (err) {
             message.textContent = err.message || 'Unable to sign in.';
         } finally {
@@ -230,28 +261,48 @@
     }
 
     async function adminLogout() {
+        currentUser = null;
+        currentRole = null;
         await supabaseClient.auth.signOut();
         window.location.href = 'passport.html?return_to=admin.html';
     }
 
     async function init() {
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        
-        if (!session || String(session.user.email || '').trim().toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError) {
+            document.getElementById('admin-login-message').textContent = 'Unable to verify your session. Please sign in again.';
             document.getElementById('dashboard-content').classList.add('hidden');
             document.getElementById('auth-warning').classList.remove('hidden');
             return;
         }
-        currentUser = session.user;
-        document.getElementById('auth-warning').classList.add('hidden');
-        document.getElementById('dashboard-content').classList.remove('hidden');
-        const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit'];
-        let requestedPage = (window.location.hash || '').replace('#', '');
-        if (!allowedPages.includes(requestedPage)) {
-            try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
+        if (!session) {
+            document.getElementById('dashboard-content').classList.add('hidden');
+            document.getElementById('auth-warning').classList.remove('hidden');
+            return;
         }
-        showAdminPage(allowedPages.includes(requestedPage) ? requestedPage : 'overview');
-        loadAllData();
+        try {
+            const role = await getCurrentAdminRole();
+            if (!role) {
+                await supabaseClient.auth.signOut();
+                document.getElementById('admin-login-message').textContent = 'This account does not have an authorised MyBuddy Admin role.';
+                document.getElementById('dashboard-content').classList.add('hidden');
+                document.getElementById('auth-warning').classList.remove('hidden');
+                return;
+            }
+            setAdminWorkspace(session.user, role);
+            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit'];
+            let requestedPage = (window.location.hash || '').replace('#', '');
+            if (!allowedPages.includes(requestedPage)) {
+                try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
+            }
+            showAdminPage(allowedPages.includes(requestedPage) ? requestedPage : 'overview');
+        } catch (err) {
+            console.error('Admin role verification failed:', err);
+            await supabaseClient.auth.signOut();
+            document.getElementById('admin-login-message').textContent = 'Admin access could not be verified. Please try again.';
+            document.getElementById('dashboard-content').classList.add('hidden');
+            document.getElementById('auth-warning').classList.remove('hidden');
+        }
     }
 
     function toggleHistory() {
@@ -278,6 +329,45 @@
     }
 
   
+
+    function escapeAdminText(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+    }
+
+    async function loadMemberAccountAudit() {
+        const container = document.getElementById('member-account-audit-container');
+        if (!container) return;
+        if (currentRole !== 'super_admin') {
+            container.innerHTML = '<p class="loading-text">Member account audit history is restricted to Super Admins.</p>';
+            return;
+        }
+        container.innerHTML = '<p class="loading-text">Loading member account audit history...</p>';
+        const { data: rows, error } = await supabaseClient.rpc('admin_list_member_account_audit');
+        if (error) {
+            console.error('admin_list_member_account_audit error:', error);
+            container.innerHTML = '<p style="color:#DC2626;">Unable to load audit history: ' + escapeAdminText(error.message) + '</p>';
+            return;
+        }
+        if (!rows || rows.length === 0) {
+            container.innerHTML = '<p class="loading-text">No member account changes have been recorded.</p>';
+            return;
+        }
+        const fmt = value => value ? new Date(value).toLocaleString() : '—';
+        container.innerHTML = '<div class="table-wrap"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:900px;">' +
+            '<thead><tr><th align="left">Date</th><th align="left">Admin</th><th align="left">Member</th><th align="left">Action</th><th align="left">Previous</th><th align="left">New</th><th align="left">Reason</th></tr></thead><tbody>' +
+            rows.map(row => '<tr style="border-top:1px solid var(--line);">' +
+                '<td style="padding:10px 7px;white-space:nowrap;">' + escapeAdminText(fmt(row.created_at)) + '</td>' +
+                '<td style="padding:10px 7px;">' + escapeAdminText(row.actor_name || row.actor_email || 'Unknown admin') + '</td>' +
+                '<td style="padding:10px 7px;">' + escapeAdminText(row.target_name || row.target_email || 'Unknown member') + '</td>' +
+                '<td style="padding:10px 7px;">' + escapeAdminText(String(row.action || '').replace(/_/g, ' ')) + '</td>' +
+                '<td style="padding:10px 7px;">' + escapeAdminText(row.old_status || '—') + '</td>' +
+                '<td style="padding:10px 7px;">' + escapeAdminText(row.new_status || '—') + '</td>' +
+                '<td style="padding:10px 7px;max-width:260px;white-space:normal;">' + escapeAdminText(row.reason || '—') + '</td>' +
+            '</tr>').join('') + '</tbody></table></div>';
+    }
+
 async function loadMembers() {
     const container = document.getElementById('members-container');
     const total = document.getElementById('member-total');
@@ -521,6 +611,11 @@ const { data: members, error } = await supabaseClient
         }
         await loadMembers();
         openMemberDetails(memberId);
+        const statusMessage = document.getElementById('member-status-message');
+        if (statusMessage) {
+            statusMessage.textContent = (data.message || 'Account status updated successfully.') +
+                (data.notification_created === true ? ' A MyBuddy notification has been created for the member.' : '');
+        }
     }
 
     function closeMemberDetails() {
