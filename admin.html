@@ -255,10 +255,8 @@ async function loadMembers() {
     container.innerHTML = '<p class="loading-text">Loading members...</p>';
     total.textContent = 'Loading...';
 
-    const { data: members, error } = await supabaseClient
-        .from('profiles')
-        .select('id, full_name, email, tier, created_at')
-        .order('created_at', { ascending: false });
+const { data: members, error } = await supabaseClient
+    .rpc('admin_list_members');
 
     if (error) {
         container.innerHTML =
