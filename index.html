@@ -1785,6 +1785,23 @@ async function updateAuthUI() {
     const { data: { session } } = await supabaseClient.auth.getSession();
     
     if (session) {
+        const { data: isActive, error: statusError } = await supabaseClient.rpc('is_current_member_active');
+        if (statusError || isActive !== true) {
+            await supabaseClient.auth.signOut();
+            alert(statusError
+                ? "Unable to verify your MyBuddy account status. Please try again."
+                : "This MyBuddy account is currently suspended or deactivated. Please contact MyBuddy.sg support.");
+            btn.innerHTML = "🛂 Sign Up / Log In";
+            btn.style.background = '#388E3C';
+            btn.style.color = '#FFFFFF';
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) logoutBtn.style.display = 'none';
+            if (mapIcon) {
+                mapIcon.style.borderColor = '#E2E8F0';
+                mapIcon.title = "Click to Sign Up or Log In";
+            }
+            return;
+        }
         // User is logged in. Fetch their Budcoins.
         const { data: profile } = await supabaseClient
             .from('profiles')
