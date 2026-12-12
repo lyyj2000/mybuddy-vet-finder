@@ -612,10 +612,29 @@
       return false;
     }
     if (data !== true) {
+      let accountNotice = '';
+      if (currentUser) {
+        const { data: notices, error: noticeError } = await db.from('notifications')
+          .select('id, message')
+          .eq('user_id', currentUser.id)
+          .eq('is_read', false)
+          .ilike('message', 'Your MyBuddy account has been%')
+          .order('created_at', { ascending: false })
+          .limit(5);
+        if (!noticeError && notices && notices.length) {
+          accountNotice = '\n\nMessage from MyBuddy:\n' + notices.map(item => item.message).join('\n\n');
+          await db.from('notifications')
+            .update({ is_read: true })
+            .in('id', notices.map(item => item.id));
+        }
+      }
       await db.auth.signOut();
       currentUser = null;
       window.userProfile = null;
-      showCustomAlert("Account Access Restricted", "This MyBuddy account is currently suspended or deactivated. Please contact MyBuddy.sg support if you believe this is an error.");
+      showCustomAlert(
+        "Account Access Restricted",
+        "This MyBuddy account is currently suspended or deactivated. Please contact MyBuddy.sg support if you believe this is an error." + accountNotice
+      );
       return false;
     }
     return true;
@@ -1670,12 +1689,20 @@ function restoreLostModalAfterMapPick() {
       panel.style.display = 'block';
       let html = '';
       alerts.forEach(alert => {
-        html += `<div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #FEF3C7; display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px;">
+        const isAccountNotice = /^Your MyBuddy account has been/i.test(String(alert.message || ''));
+        if (isAccountNotice) {
+          html += `<div style="background:white;padding:10px;border-radius:8px;border:1px solid #DCEBE0;display:flex;flex-direction:column;gap:10px;margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:600;color:#28563A;">${esc(alert.message)}</div>
+            <button onclick="markAlertRead('${alert.id}')" style="background:#1F7A4D;color:white;border:0;padding:7px 8px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;">Dismiss</button>
+          </div>`;
+        } else {
+          html += `<div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #FEF3C7; display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px;">
                 <div style="font-size: 12px; font-weight: 600; color: #92400E;">${esc(alert.message)}</div>
                 <div style="display: flex; gap: 8px;">
                   <button onclick="markAlertRead('${alert.id}')" style="flex: 1; background: #F59E0B; color: white; border: none; padding: 7px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">Dismiss</button>
                   <button onclick="connectFromBuddyAlert('${alert.id}', '${alert.ping_id || ''}')" style="flex: 1; background: #10B981; color: white; border: none; padding: 7px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">Connect</button>
                 </div></div>`;
+        }
       });
       list.innerHTML = html;
   }
