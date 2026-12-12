@@ -385,6 +385,7 @@ const { data: members, error } = await supabaseClient
 
         const status = String(member.account_status || 'active').toLowerCase();
         const statusColor = status === 'active' ? '#16834f' : status === 'suspended' ? '#b7791f' : '#b83d36';
+        const currentTier = ['Red', 'Silver', 'Gold'].includes(member.tier) ? member.tier : 'Red';
         const registered = member.created_at ? new Date(member.created_at).toLocaleString() : '—';
 
         document.getElementById('member-drawer-title').textContent = member.full_name || 'Unnamed member';
@@ -395,15 +396,27 @@ const { data: members, error } = await supabaseClient
                 <div class="member-detail-grid">
                     <div><div class="member-detail-label">Full name</div><div class="member-detail-value">${safeText(member.full_name || 'Unnamed member')}</div></div>
                     <div><div class="member-detail-label">Email</div><div class="member-detail-value">${safeText(member.email)}</div></div>
-                    <div><div class="member-detail-label">Membership tier</div><div class="member-detail-value">${safeText(member.tier || 'Red')}</div></div>
+                    <div><div class="member-detail-label">Membership tier</div><div class="member-detail-value">${safeText(currentTier)}</div></div>
                     <div><div class="member-detail-label">Account status</div><div class="member-detail-value" style="color:${statusColor};text-transform:capitalize;">${safeText(status)}</div></div>
                     <div><div class="member-detail-label">Registration date</div><div class="member-detail-value">${safeText(registered)}</div></div>
                     <div><div class="member-detail-label">Member ID</div><div class="member-detail-value" style="font-size:11px;">${safeText(member.id)}</div></div>
                 </div>
             </div>
+            <div class="member-detail-section">
+                <h3>Change membership tier</h3>
+                <label class="member-detail-label" for="member-tier-select">New membership tier</label>
+                <div style="display:flex;gap:9px;align-items:center;margin-top:7px;flex-wrap:wrap;">
+                    <select id="member-tier-select" style="flex:1;min-width:140px;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:white;">
+                        <option value="Red" ${currentTier === 'Red' ? 'selected' : ''}>Red</option>
+                        <option value="Silver" ${currentTier === 'Silver' ? 'selected' : ''}>Silver</option>
+                        <option value="Gold" ${currentTier === 'Gold' ? 'selected' : ''}>Gold</option>
+                    </select>
+                    <button type="button" class="btn-approve" style="flex:none;" onclick="updateMemberTier('${safeText(member.id)}')">Save tier</button>
+                </div>
+                <p id="member-tier-message" class="loading-text" style="margin:9px 0 0;">Tier changes require an authorised admin action and are recorded in the audit log.</p>
+            </div>
             <div class="member-drawer-note">
-                <strong>Management controls are being connected.</strong><br>
-                Membership upgrades/downgrades and account actions will be added here after their database permissions and audit safeguards are verified. No member data has been changed by opening this panel.
+                Account suspension and restoration controls will be connected next. Opening this panel does not change any member data.
             </div>
         `;
 
@@ -411,6 +424,44 @@ const { data: members, error } = await supabaseClient
         document.getElementById('member-drawer').classList.add('open');
         document.getElementById('member-drawer').setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+    }
+
+
+    async function updateMemberTier(memberId) {
+        const member = memberRecords.find(item => String(item.id) === String(memberId));
+        const select = document.getElementById('member-tier-select');
+        const message = document.getElementById('member-tier-message');
+        if (!member || !select || !message) return;
+
+        const newTier = select.value;
+        if (!['Red', 'Silver', 'Gold'].includes(newTier)) return;
+        const oldTier = ['Red', 'Silver', 'Gold'].includes(member.tier) ? member.tier : 'Red';
+        if (newTier === oldTier) {
+            message.textContent = 'This member is already on the selected tier.';
+            return;
+        }
+        if (!confirm('Change this member from ' + oldTier + ' to ' + newTier + '? This action will be recorded.')) return;
+
+        message.textContent = 'Saving membership change...';
+        const { data, error } = await supabaseClient.rpc('admin_update_member_tier', {
+            p_target_user_id: memberId,
+            p_new_tier: newTier
+        });
+
+        if (error) {
+            console.error('admin_update_member_tier error:', error);
+            message.textContent = 'Unable to update tier: ' + error.message;
+            return;
+        }
+        if (!data || data.success !== true) {
+            message.textContent = data?.message || 'The server did not confirm the tier change.';
+            return;
+        }
+
+        member.tier = newTier;
+        message.textContent = 'Membership updated to ' + newTier + '. Audit record saved.';
+        await loadMembers();
+        openMemberDetails(memberId);
     }
 
     function closeMemberDetails() {
