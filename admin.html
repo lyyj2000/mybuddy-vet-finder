@@ -298,10 +298,11 @@ const { data: members, error } = await supabaseClient
                 <table style="width:100%;border-collapse:collapse;">
                     <thead>
                         <tr>
-                            <th align="left">Member</th>
-                            <th align="left">Email</th>
-                            <th align="left">Tier</th>
-                            <th align="left">Registered</th>
+            <th align="left">Member</th>
+            <th align="left">Email</th>
+            <th align="left">Tier</th>
+            <th align="left">Account Status</th>
+            <th align="left">Registered</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -315,6 +316,9 @@ const { data: members, error } = await supabaseClient
                                 </td>
                                 <td style="padding:12px 8px;">
                                     ${safe(member.tier || 'Red')}
+                                </td>
+                                <td style="padding:12px 8px;">
+                                     ${safe(member.account_status || 'active')}
                                 </td>
                                 <td style="padding:12px 8px;">
                                     ${member.created_at
