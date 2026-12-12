@@ -75,7 +75,42 @@
         <div class="overview-note"><strong>Admin workspace:</strong> This is the foundation layout. Existing referral, map-report and booking tools are retained. Additional management modules will be connected in later stages.</div>
       </section>
 
-      <section id="page-members" class="module-panel"><div class="page-intro"><h1>Member Management</h1><p>Manage member accounts and account access.</p></div><div class="module-placeholder"><h2>Member Management is being prepared</h2><p>This area will include member search, account status, suspension, deactivation, restoration and member support. No member records or permissions are changed in this layout update.</p><span class="placeholder-tag">PLANNED MODULE · STAGE B</span></div></section>
+      
+<section id="page-members" class="module-panel">
+    <div class="page-intro">
+        <h1>Member Management</h1>
+        <p>Manage registered members, membership tiers and account access.</p>
+    </div>
+
+    <div class="report-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+                <h2 style="margin:0 0 5px;font-size:17px;">Member Directory</h2>
+                <p style="margin:0;color:#718078;font-size:12px;">Registered MyBuddy members</p>
+            </div>
+            <span id="member-total" class="badge">Loading members...</span>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;">
+            <input
+                id="member-search"
+                type="search"
+                placeholder="Search member name or email..."
+                style="flex:1;min-width:220px;padding:12px;border:1px solid #E2E8F0;border-radius:8px;font:inherit;"
+            >
+            <button
+                class="top-btn"
+                onclick="loadMembers()"
+                style="background:#1f7a4d;color:white;border:0;"
+            >Refresh</button>
+        </div>
+
+        <div id="members-container" style="margin-top:18px;">
+            <p class="loading-text">Member records will appear here.</p>
+        </div>
+    </div>
+</section>
+
 
       <section id="page-bookings" class="module-panel"><div class="page-intro"><h1>Booking Management</h1><p>Review and manage bookings submitted through MyBuddy services.</p></div><h2 class="section-title">📅 Vendor Bookings</h2><div id="bookings-container" class="table-wrap"><p class="loading-text">Loading bookings...</p></div></section>
 
@@ -206,7 +241,101 @@
         loadMeetupRewards();
         loadReports();
         loadBookings();
+        loadMembers();
     }
+
+  
+async function loadMembers() {
+    const container = document.getElementById('members-container');
+    const total = document.getElementById('member-total');
+    const search = document.getElementById('member-search');
+
+    if (!container || !total) return;
+
+    container.innerHTML = '<p class="loading-text">Loading members...</p>';
+    total.textContent = 'Loading...';
+
+    const { data: members, error } = await supabaseClient
+        .from('profiles')
+        .select('id, full_name, email, tier, created_at')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        container.innerHTML =
+            '<p style="color:#DC2626;">Unable to load members: ' +
+            String(error.message) + '</p>';
+        total.textContent = 'Load failed';
+        return;
+    }
+
+    const safe = value => String(value ?? '').replace(
+        /[&<>"']/g,
+        char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[char]
+    );
+
+    function renderMembers() {
+        const term = (search?.value || '').trim().toLowerCase();
+
+        const filtered = (members || []).filter(member =>
+            String(member.full_name || '').toLowerCase().includes(term) ||
+            String(member.email || '').toLowerCase().includes(term)
+        );
+
+        total.textContent = filtered.length + ' members';
+
+        if (!filtered.length) {
+            container.innerHTML =
+                '<p class="loading-text">No matching members found.</p>';
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="table-wrap">
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr>
+                            <th align="left">Member</th>
+                            <th align="left">Email</th>
+                            <th align="left">Tier</th>
+                            <th align="left">Registered</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filtered.map(member => `
+                            <tr>
+                                <td style="padding:12px 8px;">
+                                    ${safe(member.full_name || 'Unnamed member')}
+                                </td>
+                                <td style="padding:12px 8px;">
+                                    ${safe(member.email || 'No email')}
+                                </td>
+                                <td style="padding:12px 8px;">
+                                    ${safe(member.tier || 'Red')}
+                                </td>
+                                <td style="padding:12px 8px;">
+                                    ${member.created_at
+                                        ? safe(new Date(member.created_at).toLocaleDateString())
+                                        : '—'}
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    if (search) search.oninput = renderMembers;
+
+    renderMembers();
+}
+
 
     // =====================================================================
     //  REFERRALS
