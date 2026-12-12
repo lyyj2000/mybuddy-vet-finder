@@ -609,12 +609,29 @@ const { data: members, error } = await supabaseClient
             message.textContent = data?.message || 'The server did not confirm the account status change.';
             return;
         }
+        // Send the matching email only after the database confirms the status change.
+        // Email failure must not undo or misreport the successful account-status update.
+        let emailMessage = '';
+        if (data.notification_created === true) {
+            const { data: emailResult, error: emailError } = await supabaseClient.functions.invoke(
+                'mybuddy-admin-notification',
+                { body: { target_user_id: memberId, new_status: newStatus } }
+            );
+            if (emailError || !emailResult?.success) {
+                console.error('Admin email notification was not sent:', emailError || emailResult);
+                emailMessage = ' Email notification could not be sent; the in-app notification and account change were saved.';
+            } else {
+                emailMessage = ' Email notification submitted successfully.';
+            }
+        }
+
         await loadMembers();
         openMemberDetails(memberId);
         const statusMessage = document.getElementById('member-status-message');
         if (statusMessage) {
             statusMessage.textContent = (data.message || 'Account status updated successfully.') +
-                (data.notification_created === true ? ' A MyBuddy notification has been created for the member.' : '');
+                (data.notification_created === true ? ' A MyBuddy in-app notification has been created for the member.' : '') +
+                emailMessage;
         }
     }
 
