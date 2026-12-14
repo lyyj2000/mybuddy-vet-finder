@@ -258,8 +258,10 @@
     <img src="logo.png" alt="MyBuddy Logo" class="logo">
     <h1>My Pet Passports</h1>
     <p class="subtitle">Official MyBuddy Travel Document</p>
-    <input type="email" id="email" placeholder="Email address">
-    <input type="password" id="password" placeholder="Password (min 6 characters)">
+    <label for="full-name" style="display:block;text-align:left;font-size:13px;font-weight:700;color:#388E3C;margin:0 0 5px;">Owner's Full Name <span style="color:#D32F2F;">*</span></label>
+    <input type="text" id="full-name" placeholder="Enter your full name" autocomplete="name" maxlength="100" required>
+    <input type="email" id="email" placeholder="Email address" autocomplete="email">
+    <input type="password" id="password" placeholder="Password (min 6 characters)" autocomplete="new-password">
     <button id="btn-signup" onclick="signUp()" style="margin-bottom:8px;">Sign Up</button>
     <button id="btn-signin" onclick="signIn()" style="background:#FFF; color:#388E3C; border: 2px solid #388E3C;">Log In</button>
     <div class="forgot-password-row">
@@ -651,11 +653,18 @@
   }
   async function signUp() {
     if (busy) return;
+    const fullName = document.getElementById('full-name').value.trim().replace(/\s+/g, ' ');
     const email = document.getElementById('email').value.trim(), password = document.getElementById('password').value;
+    if (fullName.length < 2) return showCustomAlert("Full name required", "Please enter your full name (at least 2 characters).");
+    if (fullName.length > 100) return showCustomAlert("Name too long", "Please keep your full name within 100 characters.");
     if (!validEmail(email)) return showCustomAlert("Check your email", "Please enter a valid email address.");
     if (password.length < 6) return showCustomAlert("Password too short", "Your password needs at least 6 characters.");
     busy = true; setAuthBusy(true);
-    const { error } = await db.auth.signUp({ email, password });
+    const { error } = await db.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName } }
+    });
     busy = false; setAuthBusy(false);
     if (error) return showCustomAlert("Sign Up Error", error.message);
     const pendingReferral = new URLSearchParams(window.location.search).get('ref');
