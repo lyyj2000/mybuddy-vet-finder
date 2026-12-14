@@ -653,7 +653,7 @@
   }
   async function signUp() {
     if (busy) return;
-    const fullName = document.getElementById('full-name').value.trim().replace(/\\s+/g, ' ');
+    const fullName = document.getElementById('full-name').value.trim().replace(/\s+/g, ' ');
     const email = document.getElementById('email').value.trim(), password = document.getElementById('password').value;
     if (fullName.length < 2) return showCustomAlert("Full name required", "Please enter your full name (at least 2 characters).");
     if (fullName.length > 100) return showCustomAlert("Name too long", "Please keep your full name within 100 characters.");
