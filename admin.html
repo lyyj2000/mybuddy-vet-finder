@@ -264,7 +264,7 @@
         currentUser = null;
         currentRole = null;
         await supabaseClient.auth.signOut();
-        window.location.href = 'passport.html?return_to=admin.html';
+        window.location.href = 'admin.html';
     }
 
     async function init() {
