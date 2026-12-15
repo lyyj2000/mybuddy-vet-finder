@@ -1607,13 +1607,13 @@ function restoreLostModalAfterMapPick() {
                         <div style="font-size: 12px; color: #64748B; margin-top: 2px;">wants to meet ${esc(petName)} at ${esc(place)}</div></div>
                         <div style="display:flex; gap:6px;">
                             <button onclick="acceptRequest('${req.id}')" style="background: #10B981; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 12px;">Accept</button>
-                            <button onclick="declineRequest('${req.id}')" style="background: #EF4444; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 12px;">Decline</button>
+                            <button onclick="declineRequest('${req.id}')" style="background: #EF4444; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 12px;">Decline</button><button onclick="location.href='report-concern.html?member=${req.sender_id}'" style="background:#F1F5F9;color:#475569;border:0;padding:6px 9px;border-radius:6px;font-weight:700;cursor:pointer;font-size:11px;">⋯ Report a Concern</button>
                         </div></div>`;
             } else {
                 html += `<div style="background: #F8FAFC; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                         <div><div style="font-size: 14px; font-weight: 800; color: #1E293B;">To: ${esc(petName)}</div>
                         <div style="font-size: 12px; color: #64748B; margin-top: 2px;">Waiting for the host to accept...</div></div>
-                        <div style="font-size: 20px;">⏳</div></div>`;
+                        <div style="display:flex;align-items:center;gap:8px;"><button onclick="location.href='report-concern.html?member=${req.receiver_id}'" style="background:#F1F5F9;color:#475569;border:0;padding:6px 9px;border-radius:6px;font-weight:700;cursor:pointer;font-size:11px;">⋯ Report a Concern</button><span style="font-size:20px;">⏳</span></div></div>`;
             }
         } else if (req.status === 'accepted') {
             const isHost = currentUser.id === req.receiver_id;
@@ -1631,7 +1631,7 @@ function restoreLostModalAfterMapPick() {
             html += `<div style="background: #F0FDF4; padding: 12px; border-radius: 8px; border: 1px solid #86EFAC; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
                     <div><div style="font-size: 14px; font-weight: 800; color: #15803D;">${acceptedTitle}</div>
                     <div style="font-size: 12px; color: #166534; margin-top: 4px;">${esc(statusMessage)}</div></div>
-                    <button onclick="verifyGPS('${req.id}', '${role}')" style="background: ${alreadyConfirmed ? '#CBD5E1' : '#10B981'}; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 12px;" ${alreadyConfirmed ? 'disabled' : ''}>${alreadyConfirmed ? '⏳ Waiting for the other user...' : `📍 Confirm Meetup (+${reward} 🪙 after approval)`}</button></div>`;
+                    <button onclick="verifyGPS('${req.id}', '${role}')" style="background: ${alreadyConfirmed ? '#CBD5E1' : '#10B981'}; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 12px;" ${alreadyConfirmed ? 'disabled' : ''}>${alreadyConfirmed ? '⏳ Waiting for the other user...' : `📍 Confirm Meetup (+${reward} 🪙 after approval)`}</button><button onclick="location.href='report-concern.html?member=${isHost ? req.sender_id : req.receiver_id}'" style="background:#F1F5F9;color:#475569;border:0;padding:8px 10px;border-radius:6px;font-weight:700;cursor:pointer;font-size:11px;">⋯ Report a Concern</button></div>`;
         }
     }
     if (!html.trim()) {
