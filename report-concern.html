@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyBuddy - Report a Concern</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#f3f7f4;color:#24372c;font-family:Arial,sans-serif}.wrap{max-width:560px;margin:24px auto;background:#fff;border:1px solid #dce8df;border-radius:14px;padding:24px;box-shadow:0 8px 24px rgba(20,50,30,.06)}h1{font-size:23px;margin:0 0 8px;color:#1f603c}p{font-size:13px;line-height:1.6;color:#637168}label{display:block;font-size:12px;font-weight:700;margin:14px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #ccd8d0;border-radius:8px;font:inherit;font-size:13px}textarea{resize:vertical}button{padding:12px 16px;border:0;border-radius:8px;background:#1f7a4d;color:#fff;font-weight:800;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.muted{background:#eef3ef;color:#425449}.note{padding:12px;background:#f5f8f6;border-radius:8px;font-size:12px;line-height:1.6;color:#56665c}.hidden{display:none!important}.status{font-size:12px;color:#52645a;margin-top:10px;white-space:pre-wrap}.history{border-top:1px solid #e4ebe6;padding:10px 0;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Report a Concern</h1>
+  <p>Use this private channel to report a concern involving another registered MyBuddy member.</p>
+  <div class="note">Your identity is visible only to authorised MyBuddy Admins. The reported member cannot see who submitted the report. A report is an allegation, not proof of wrongdoing. If someone is in immediate danger, contact the appropriate emergency services; MyBuddy is not an emergency response service.</div>
+  <div id="auth" class="note" style="margin-top:14px;">Checking your MyBuddy sign-in…</div>
+  <form id="form" class="hidden">
+    <label for="category">What is your concern?</label>
+    <select id="category" required>
+      <option value="">Select a category</option>
+      <option value="harassment_inappropriate_behaviour">Harassment or inappropriate behaviour</option>
+      <option value="threats_intimidation">Threats or intimidation</option>
+      <option value="animal_welfare_abuse">Animal welfare or abuse concern</option>
+      <option value="meetup_safety">Click &amp; Connect meet-up safety</option>
+      <option value="fraud_exploitation_suspicious_activity">Fraud, exploitation or suspicious activity</option>
+      <option value="mybuddy_rule_violation">MyBuddy rule violation</option>
+      <option value="other">Other concern</option>
+    </select>
+    <label for="incident-date">When did it happen? (Optional)</label>
+    <input type="date" id="incident-date">
+    <label for="description">Please explain what happened</label>
+    <textarea id="description" rows="6" minlength="20" maxlength="5000" required placeholder="Describe the incident as clearly as you can…"></textarea>
+    <label for="evidence">Evidence (Optional; up to 3 files, 10 MB each)</label>
+    <input type="file" id="evidence" multiple accept="image/jpeg,image/png,image/webp,application/pdf">
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="urgent" style="width:auto;margin-top:2px">This may involve immediate danger or an urgent safety concern.</label>
+    <p>Only JPG, PNG, WEBP or PDF evidence files are accepted. Evidence is stored privately.</p>
+    <button id="submit" type="submit">Submit privately</button>
+    <div id="message" class="status"></div>
+  </form>
+  <div id="my-reports" class="hidden" style="margin-top:24px">
+    <h2 style="font-size:16px">My Safety Reports</h2>
+    <p>Only you and authorised MyBuddy Admins can access your reports. Investigation details remain private.</p>
+    <div id="history-list"></div>
+  </div>
+  <div style="margin-top:20px"><button class="muted" onclick="location.href='passport.html'">Return to Pet Passport</button></div>
+</div>
+<script>
+const SUPABASE_URL='https://iriquwemmnvdorubcksi.supabase.co';
+const SUPABASE_KEY='sb_publishable_RgPoktjsKsFBoD-0_l0-ig_Gh4SaZSh';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null;
+const target=new URLSearchParams(location.search).get('member');
+const authBox=document.getElementById('auth');
+const form=document.getElementById('form');
+const message=document.getElementById('message');
+function safeText(v){return String(v||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+async function init(){
+  const {data,error}=await db.auth.getUser();
+  if(error||!data.user){authBox.textContent='Please sign in to your MyBuddy account, then open Report a Concern again from your connection card.';return}
+  currentUser=data.user;
+  if(!target||target===currentUser.id){authBox.textContent='This report link is invalid. Please return to Pet Passport and open Report a Concern from the relevant member connection.';return}
+  const {data:member,error:memberError}=await db.from('profiles').select('id').eq('id',target).maybeSingle();
+  if(memberError||!member){authBox.textContent='The selected MyBuddy member could not be verified. Please return to Pet Passport.';return}
+  authBox.textContent='You are signed in. Your report will be submitted privately.';
+  form.classList.remove('hidden');
+  loadHistory();
+}
+async function loadHistory(){
+  const panel=document.getElementById('my-reports');panel.classList.remove('hidden');
+  const {data,error}=await db.rpc('get_my_member_incident_reports');
+  const list=document.getElementById('history-list');
+  if(error){list.textContent='Unable to load your report history.';return}
+  if(!data||!data.length){list.textContent='You have not submitted any safety reports.';return}
+  list.innerHTML=data.map(function(r){return '<div class="history"><strong>'+safeText(r.reference_code)+'</strong> · '+safeText(String(r.status).replace(/_/g,' '))+'<div style="color:#77847b;margin-top:4px">'+new Date(r.created_at).toLocaleString()+'</div></div>'}).join('');
+}
+form.addEventListener('submit',async function(event){
+  event.preventDefault();
+  const files=Array.from(document.getElementById('evidence').files||[]);
+  if(files.length>3){message.textContent='Please attach no more than 3 files.';return}
+  const allowed=['image/jpeg','image/png','image/webp','application/pdf'];
+  for(const file of files){if(!allowed.includes(file.type)){message.textContent='Only JPG, PNG, WEBP or PDF files are accepted.';return}if(file.size>10*1024*1024){message.textContent='Each evidence file must be 10 MB or smaller.';return}}
+  const button=document.getElementById('submit');button.disabled=true;button.textContent='Submitting…';message.textContent='Uploading private evidence and submitting your report…';
+  const paths=[];
+  try{
+    for(const file of files){
+      const name=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90);
+      const path=currentUser.id+'/'+crypto.randomUUID()+'-'+name;
+      const {error}=await db.storage.from('member-incident-evidence').upload(path,file,{contentType:file.type,upsert:false});
+      if(error)throw error;
+      paths.push(path);
+    }
+    const {data,error}=await db.rpc('submit_member_incident_report',{
+      p_reported_member_id:target,
+      p_category:document.getElementById('category').value,
+      p_description:document.getElementById('description').value.trim(),
+      p_incident_date:document.getElementById('incident-date').value||null,
+      p_evidence_paths:paths,
+      p_urgency_requested:document.getElementById('urgent').checked
+    });
+    if(error)throw error;
+    const ref='MB-'+String(data).replace(/-/g,'').slice(0,8).toUpperCase();
+    form.reset();message.textContent='Your report was submitted. Reference: '+ref+'.';
+    await loadHistory();
+  }catch(error){message.textContent=error.message||'Unable to submit your report. Please try again.'}
+  finally{button.disabled=false;button.textContent='Submit privately'}
+});
+init();
+</script>
+</body>
+</html>
