@@ -60,9 +60,8 @@ async function init(){
   if(error||!data.user){authBox.textContent='Please sign in to your MyBuddy account, then open Report a Concern again from your connection card.';return}
   currentUser=data.user;
   if(!target||target===currentUser.id){authBox.textContent='This report link is invalid. Please return to Pet Passport and open Report a Concern from the relevant member connection.';return}
-  const {data:member,error:memberError}=await db.from('profiles').select('id').eq('id',target).maybeSingle();
-  if(memberError||!member){authBox.textContent='The selected MyBuddy member could not be verified. Please return to Pet Passport.';return}
-  authBox.textContent='You are signed in. Your report will be submitted privately.';
+  if(!/^[0-9a-f-]{36}$/i.test(target)){authBox.textContent='This report link is invalid. Please return to Pet Passport and open Report a Concern from the relevant member connection.';return}
+  authBox.textContent='You are signed in. Your report will be submitted privately. The selected member account will be verified securely when you submit.';
   form.classList.remove('hidden');
   loadHistory();
 }
