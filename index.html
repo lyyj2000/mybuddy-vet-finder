@@ -1450,7 +1450,19 @@ async function loadActivePings() {
 
         if (error) throw error;
 
-        const userIds = [...new Set(pings.map(p => p.user_id))];
+        // Respect each member's private Connection Preferences on their own map view.
+        let visiblePings = pings || [];
+        if (currentUserId) {
+            const { data: pausedMembers, error: preferenceError } = await supabaseClient
+                .from('connection_preferences')
+                .select('paused_member_id')
+                .eq('owner_user_id', currentUserId);
+            if (preferenceError) throw preferenceError;
+            const pausedIds = new Set((pausedMembers || []).map(item => item.paused_member_id));
+            visiblePings = visiblePings.filter(ping => ping.user_id === currentUserId || !pausedIds.has(ping.user_id));
+        }
+
+        const userIds = [...new Set(visiblePings.map(p => p.user_id))];
         let userTiers = {};
         if (userIds.length > 0) {
             const { data: profiles } = await supabaseClient.from('profiles').select('id, tier').in('id', userIds);
@@ -1458,7 +1470,7 @@ async function loadActivePings() {
         }
 
         const pingsByPlace = {};
-        pings.forEach(ping => {
+        visiblePings.forEach(ping => {
             if (!pingsByPlace[ping.place_id]) pingsByPlace[ping.place_id] = [];
             ping.user_tier = userTiers[ping.user_id] || 'Red';
             pingsByPlace[ping.place_id].push(ping);
