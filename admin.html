@@ -45,6 +45,7 @@
       <button class="nav-btn" data-page="passport" onclick="showAdminPage('passport',this)"><span class="nav-icon">▤</span>Pet Passport</button>
       <button class="nav-btn" data-page="map" onclick="showAdminPage('map',this)"><span class="nav-icon">⌖</span>Map Management</button>
       <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
+      <button class="nav-btn" data-page="trust" onclick="showAdminPage('trust',this)"><span class="nav-icon">🛡</span>Trust &amp; Safety</button>
     </nav>
     <div class="nav-label">EXISTING OPERATIONS</div>
     <nav class="nav-list" aria-label="Existing operations">
@@ -143,6 +144,17 @@
 
       <section id="page-reports" class="module-panel"><div class="page-intro"><h1>Map Reports</h1><p>Review community reports and supporting evidence.</p></div><div id="reports-container"><p class="loading-text">Loading reports...</p></div></section>
 
+      <section id="page-trust" class="module-panel">
+        <div class="page-intro"><h1>Trust &amp; Safety</h1><p>Private member complaints and safety concerns. Reports are confidential and require human review.</p></div>
+        <div class="report-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div><h2 style="margin:0 0 5px;font-size:17px;">Member incident reports</h2><p style="margin:0;color:#718078;font-size:12px;">Only authorised Admins can access these reports and private evidence.</p></div>
+            <button class="top-btn" onclick="loadIncidentReports()" style="background:#1f7a4d;color:white;border:0;">Refresh reports</button>
+          </div>
+          <div id="incident-reports-container" style="margin-top:18px;"><p class="loading-text">Loading reports…</p></div>
+        </div>
+      </section>
+
       <section id="page-audit" class="module-panel">
         <div class="page-intro"><h1>Member Account Audit History</h1><p>Review member suspensions, deactivations and restorations.</p></div>
         <div class="report-card">
@@ -205,7 +217,7 @@
     const ADMIN_PAGE_TITLES = {
         overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
-        referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security'
+        referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', trust: 'Trust & Safety'
     };
 
     function showAdminPage(page, clickedButton) {
@@ -227,6 +239,7 @@
             history.replaceState(null, '', window.location.pathname + window.location.search + '#' + page);
         }
         if (page === 'audit') loadMemberAccountAudit();
+        if (page === 'trust') loadIncidentReports();
         if (page === 'members') loadMembers();
     }
 
@@ -1002,6 +1015,86 @@ const { data: members, error } = await supabaseClient
     }
 
     init();
+
+    // =====================================================================
+    // TRUST & SAFETY — PRIVATE MEMBER INCIDENT REPORTS
+    // =====================================================================
+    function incidentEsc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    const INCIDENT_STATUS_OPTIONS = ['new','screening','pending_review','investigating','action_taken','closed','dismissed'];
+    const INCIDENT_PRIORITY_OPTIONS = ['normal','high','urgent'];
+    const INCIDENT_CATEGORY_LABELS = {
+      harassment_inappropriate_behaviour:'Harassment / inappropriate behaviour',
+      threats_intimidation:'Threats / intimidation',
+      animal_welfare_abuse:'Animal welfare / abuse concern',
+      meetup_safety:'Click & Connect meet-up safety',
+      fraud_exploitation_suspicious_activity:'Fraud / exploitation / suspicious activity',
+      mybuddy_rule_violation:'MyBuddy rule violation',
+      other:'Other concern'
+    };
+    async function loadIncidentReports() {
+      const box = document.getElementById('incident-reports-container');
+      if (!box) return;
+      box.innerHTML = '<p class="loading-text">Loading private reports…</p>';
+      const {data, error} = await supabaseClient.from('member_incident_reports')
+        .select('*').order('created_at',{ascending:false}).limit(200);
+      if (error) { box.innerHTML = '<p style="color:#b83d36;">Unable to load reports: '+incidentEsc(error.message)+'</p>'; return; }
+      if (!data || !data.length) { box.innerHTML = '<p class="loading-text">No member incident reports have been submitted.</p>'; return; }
+      box.innerHTML = data.map(r => {
+        const ref = 'MB-' + String(r.id).replace(/-/g,'').slice(0,8).toUpperCase();
+        const urgent = r.priority === 'urgent' || r.urgency_requested;
+        const evidence = (r.evidence_paths || []).map((p,i) => '<button class="top-btn" style="margin:5px 5px 0 0;" onclick="openIncidentEvidence(\''+incidentEsc(p).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">Open evidence '+(i+1)+'</button>').join('');
+        return '<article class="report-card" style="border-left:4px solid '+(urgent?'#b83d36':'#d8e5dc')+';">' +
+          '<div class="report-header"><div><strong>'+ref+'</strong><div style="font-size:12px;color:#718078;margin-top:4px;">'+new Date(r.created_at).toLocaleString()+'</div></div><span class="badge">'+(urgent?'URGENT ATTENTION':incidentEsc(r.status).replace(/_/g,' ').toUpperCase())+'</span></div>'+
+          '<p style="font-size:12px;margin:6px 0;"><strong>Category:</strong> '+incidentEsc(INCIDENT_CATEGORY_LABELS[r.category]||r.category)+'</p>'+
+          '<p style="font-size:12px;margin:6px 0;"><strong>Reporter ID:</strong> '+incidentEsc(r.reporter_user_id)+'</p>'+
+          '<p style="font-size:12px;margin:6px 0;"><strong>Reported member ID:</strong> '+incidentEsc(r.reported_member_id)+'</p>'+
+          '<p style="font-size:13px;line-height:1.6;white-space:pre-wrap;">'+incidentEsc(r.description)+'</p>'+
+          (r.incident_date?'<p style="font-size:12px;"><strong>Incident date:</strong> '+incidentEsc(r.incident_date)+'</p>':'')+
+          (r.duplicate_flag?'<p style="color:#9b6a12;font-size:12px;font-weight:800;">Possible duplicate report — please compare before taking action.</p>':'')+
+          (evidence?'<div style="margin:8px 0;">'+evidence+'</div>':'')+
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:14px;">'+
+          '<label style="font-size:11px;color:#718078;">Status<select id="incident-status-'+r.id+'" style="display:block;width:100%;padding:9px;border:1px solid #dce5df;border-radius:7px;margin-top:4px;">'+INCIDENT_STATUS_OPTIONS.map(s=>'<option value="'+s+'" '+(r.status===s?'selected':'')+'>'+s.replace(/_/g,' ')+'</option>').join('')+'</select></label>'+
+          '<label style="font-size:11px;color:#718078;">Priority<select id="incident-priority-'+r.id+'" style="display:block;width:100%;padding:9px;border:1px solid #dce5df;border-radius:7px;margin-top:4px;">'+INCIDENT_PRIORITY_OPTIONS.map(s=>'<option value="'+s+'" '+(r.priority===s?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
+          '</div>'+
+          '<label style="display:block;font-size:11px;color:#718078;margin-top:9px;">Admin outcome<textarea id="incident-outcome-'+r.id+'" rows="2" style="display:block;width:100%;padding:9px;border:1px solid #dce5df;border-radius:7px;margin-top:4px;">'+incidentEsc(r.admin_outcome||'')+'</textarea></label>'+
+          '<label style="display:block;font-size:11px;color:#718078;margin-top:9px;">Investigation note (added to permanent history)<textarea id="incident-note-'+r.id+'" rows="2" style="display:block;width:100%;padding:9px;border:1px solid #dce5df;border-radius:7px;margin-top:4px;" placeholder="Record the reason for this update…"></textarea></label>'+
+          '<div class="btn-group"><button class="btn-approve" onclick="saveIncidentCase(\''+r.id+'\')">Save case update</button><button class="top-btn" onclick="loadIncidentHistory(\''+r.id+'\')">View case history</button></div>'+
+          '<div id="incident-history-'+r.id+'" style="margin-top:8px;"></div></article>';
+      }).join('');
+    }
+    async function openIncidentEvidence(path) {
+      const {data,error}=await supabaseClient.storage.from('member-incident-evidence').createSignedUrl(path,60);
+      if(error){alert('Unable to open evidence: '+error.message);return;}
+      window.open(data.signedUrl,'_blank','noopener');
+    }
+    async function saveIncidentCase(id) {
+      const status=document.getElementById('incident-status-'+id).value;
+      const priority=document.getElementById('incident-priority-'+id).value;
+      const outcome=document.getElementById('incident-outcome-'+id).value;
+      const notes=document.getElementById('incident-note-'+id).value;
+      const {error}=await supabaseClient.rpc('set_member_incident_case',{
+        p_report_id:id,p_status:status,p_priority:priority,
+        p_assigned_admin_id:currentUser.id,p_admin_outcome:outcome,p_notes:notes
+      });
+      if(error){alert('Unable to save case update: '+error.message);return;}
+      alert('Case update saved and recorded in the history.');
+      await loadIncidentReports();
+    }
+    async function loadIncidentHistory(id) {
+      const box=document.getElementById('incident-history-'+id);
+      if(!box)return;
+      box.innerHTML='<p class="loading-text">Loading history…</p>';
+      const {data,error}=await supabaseClient.from('member_incident_history').select('*')
+        .eq('incident_report_id',id).order('created_at',{ascending:true});
+      if(error){box.innerHTML='<p style="color:#b83d36;">Unable to load history: '+incidentEsc(error.message)+'</p>';return;}
+      box.innerHTML='<div style="background:#f7faf8;border-radius:8px;padding:12px;">'+
+        (data||[]).map(h=>'<p style="font-size:12px;border-bottom:1px solid #e6ece8;padding:7px 0;margin:0;"><strong>'+incidentEsc(h.action)+'</strong> · '+new Date(h.created_at).toLocaleString()+
+        (h.previous_status||h.new_status?' · '+incidentEsc(h.previous_status||'—')+' → '+incidentEsc(h.new_status||'—'):'')+
+        (h.notes?'<br>'+incidentEsc(h.notes):'')+'</p>').join('')+'</div>';
+    }
+
 </script>
 </body>
 </html>
