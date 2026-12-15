@@ -151,6 +151,7 @@
             <div><h2 style="margin:0 0 5px;font-size:17px;">Member incident reports</h2><p style="margin:0;color:#718078;font-size:12px;">Only authorised Admins can access these reports and private evidence.</p></div>
             <button class="top-btn" onclick="loadIncidentReports()" style="background:#1f7a4d;color:white;border:0;">Refresh reports</button>
           </div>
+          <div id="incident-alerts-container" style="margin-top:16px;"></div>
           <div id="incident-reports-container" style="margin-top:18px;"><p class="loading-text">Loading reports…</p></div>
         </div>
       </section>
@@ -1037,6 +1038,12 @@ const { data: members, error } = await supabaseClient
       const box = document.getElementById('incident-reports-container');
       if (!box) return;
       box.innerHTML = '<p class="loading-text">Loading private reports…</p>';
+      const alertsBox = document.getElementById('incident-alerts-container');
+      if (alertsBox && currentUser) {
+        const {data: alerts} = await supabaseClient.from('notifications').select('id,message,created_at')
+          .eq('user_id',currentUser.id).eq('is_read',false).ilike('message','%Trust & Safety%').order('created_at',{ascending:false}).limit(20);
+        alertsBox.innerHTML = alerts && alerts.length ? '<div class="report-card" style="border-left:4px solid #b83d36;"><strong style="font-size:13px;">Admin safety alerts</strong>' + alerts.map(a => '<div style="font-size:12px;padding:9px 0;border-top:1px solid #e6ece8;">'+incidentEsc(a.message)+'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:5px;color:#718078;">'+new Date(a.created_at).toLocaleString()+'<button class="top-btn" onclick="markIncidentAlertRead(\''+a.id+'\')">Mark read</button></div></div>').join('') + '</div>' : '';
+      }
       const {data, error} = await supabaseClient.from('member_incident_reports')
         .select('*').order('created_at',{ascending:false}).limit(200);
       if (error) { box.innerHTML = '<p style="color:#b83d36;">Unable to load reports: '+incidentEsc(error.message)+'</p>'; return; }
@@ -1063,6 +1070,11 @@ const { data: members, error } = await supabaseClient
           '<div class="btn-group"><button class="btn-approve" onclick="saveIncidentCase(\''+r.id+'\')">Save case update</button><button class="top-btn" onclick="loadIncidentHistory(\''+r.id+'\')">View case history</button></div>'+
           '<div id="incident-history-'+r.id+'" style="margin-top:8px;"></div></article>';
       }).join('');
+    }
+    async function markIncidentAlertRead(id) {
+      const {error}=await supabaseClient.from('notifications').update({is_read:true}).eq('id',id).eq('user_id',currentUser.id);
+      if(error){alert('Unable to mark alert as read: '+error.message);return;}
+      await loadIncidentReports();
     }
     async function openIncidentEvidence(path) {
       const {data,error}=await supabaseClient.storage.from('member-incident-evidence').createSignedUrl(path,60);
