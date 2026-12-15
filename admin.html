@@ -1048,7 +1048,18 @@ const { data: members, error } = await supabaseClient
         .select('*').order('created_at',{ascending:false}).limit(200);
       if (error) { box.innerHTML = '<p style="color:#b83d36;">Unable to load reports: '+incidentEsc(error.message)+'</p>'; return; }
       if (!data || !data.length) { box.innerHTML = '<p class="loading-text">No member incident reports have been submitted.</p>'; return; }
-      box.innerHTML = data.map(r => {
+      const priorityRank = { urgent: 3, high: 2, normal: 1 };
+      data.sort((a,b) => (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0) || new Date(b.created_at) - new Date(a.created_at));
+      const urgentCount = data.filter(r => r.priority === 'urgent' || r.urgency_requested).length;
+      const patternCount = data.filter(r => r.pattern_flag).length;
+      const duplicateCount = data.filter(r => r.duplicate_flag).length;
+      const openCount = data.filter(r => !['closed','dismissed'].includes(r.status)).length;
+      box.innerHTML = '<div class="report-card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:14px;">' +
+        '<div><strong style="font-size:20px;color:#b83d36;">'+urgentCount+'</strong><div style="font-size:11px;color:#718078;">Urgent</div></div>' +
+        '<div><strong style="font-size:20px;">'+openCount+'</strong><div style="font-size:11px;color:#718078;">Open cases</div></div>' +
+        '<div><strong style="font-size:20px;">'+patternCount+'</strong><div style="font-size:11px;color:#718078;">Pattern flags</div></div>' +
+        '<div><strong style="font-size:20px;">'+duplicateCount+'</strong><div style="font-size:11px;color:#718078;">Possible duplicates</div></div></div>' +
+        data.map(r => {
         const ref = 'MB-' + String(r.id).replace(/-/g,'').slice(0,8).toUpperCase();
         const urgent = r.priority === 'urgent' || r.urgency_requested;
         const evidence = (r.evidence_paths || []).map((p,i) => '<button class="top-btn" style="margin:5px 5px 0 0;" onclick="openIncidentEvidence(\''+incidentEsc(p).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">Open evidence '+(i+1)+'</button>').join('');
@@ -1059,7 +1070,9 @@ const { data: members, error } = await supabaseClient
           '<p style="font-size:12px;margin:6px 0;"><strong>Reported member ID:</strong> '+incidentEsc(r.reported_member_id)+'</p>'+
           '<p style="font-size:13px;line-height:1.6;white-space:pre-wrap;">'+incidentEsc(r.description)+'</p>'+
           (r.incident_date?'<p style="font-size:12px;"><strong>Incident date:</strong> '+incidentEsc(r.incident_date)+'</p>':'')+
-          (r.duplicate_flag?'<p style="color:#9b6a12;font-size:12px;font-weight:800;">Possible duplicate report — please compare before taking action.</p>':'')+
+          (r.duplicate_flag?'<p style="color:#9b6a12;font-size:12px;font-weight:800;">Possible duplicate report'+(r.duplicate_of_id?' (reference '+incidentEsc(String(r.duplicate_of_id).slice(0,8))+')':'')+' — review before treating it as independent evidence.</p>':'')+
+          (r.pattern_flag?'<p style="color:#9b6a12;font-size:12px;font-weight:800;">Possible repeated pattern: reports from multiple distinct members. This is a review signal, not a finding of guilt.</p>':'')+
+          (r.screening_notes?'<p style="font-size:11px;color:#64748b;background:#f8fafc;padding:8px;border-radius:6px;">Screening note: '+incidentEsc(r.screening_notes)+'</p>':'')+
           (evidence?'<div style="margin:8px 0;">'+evidence+'</div>':'')+
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:14px;">'+
           '<label style="font-size:11px;color:#718078;">Status<select id="incident-status-'+r.id+'" style="display:block;width:100%;padding:9px;border:1px solid #dce5df;border-radius:7px;margin-top:4px;">'+INCIDENT_STATUS_OPTIONS.map(s=>'<option value="'+s+'" '+(r.status===s?'selected':'')+'>'+s.replace(/_/g,' ')+'</option>').join('')+'</select></label>'+
