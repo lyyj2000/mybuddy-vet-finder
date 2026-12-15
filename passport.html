@@ -1677,7 +1677,7 @@ function restoreLostModalAfterMapPick() {
               .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
               .order('completed_at', { ascending: false }),
           db.from('member_private_feedback').select('connect_request_id').eq('from_user_id', currentUser.id),
-          db.from('connection_preferences').select('id,paused_member_id,created_at').eq('owner_user_id', currentUser.id).order('created_at', { ascending: false })
+          db.rpc('get_my_connection_preferences_with_names')
       ]);
 
       if (completedError || submittedError || pausedError) {
@@ -1706,14 +1706,13 @@ function restoreLostModalAfterMapPick() {
       }).join('');
       feedbackPanel.style.display = pending.length ? 'block' : 'none';
 
-      prefsList.innerHTML = (paused || []).map(pref => {
-          const shortId = String(pref.paused_member_id).slice(-6).toUpperCase();
+      prefsList.innerHTML = (paused || []).length ? (paused || []).map(pref => {
           return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:10px;margin-bottom:8px;">
-              <div><div style="font-size:12px;font-weight:800;color:#334155;">Suggestions paused</div><div style="font-size:10px;color:#64748B;">Member reference: ${shortId}</div></div>
-              <button onclick="restoreConnectionSuggestion('${pref.id}')" style="width:auto;background:#fff;color:#388E3C;border:1px solid #388E3C;padding:7px 10px;font-size:11px;">Allow suggestions again</button>
+              <div><div style="font-size:12px;font-weight:800;color:#334155;">${esc(pref.display_name || 'MyBuddy member')}</div><div style="font-size:10px;color:#64748B;">Suggestions paused</div></div>
+              <button onclick="restoreConnectionSuggestion('${pref.preference_id}')" style="width:auto;background:#fff;color:#388E3C;border:1px solid #388E3C;padding:7px 10px;font-size:11px;">Allow suggestions again</button>
           </div>`;
-      }).join('');
-      prefsPanel.style.display = paused && paused.length ? 'block' : 'none';
+      }).join('') : '<div style="background:#fff;border:1px dashed #CBD5E1;border-radius:8px;padding:12px;color:#64748B;font-size:12px;">You have not paused suggestions for any members.</div>';
+      prefsPanel.style.display = 'block';
   }
 
   async function submitPrivateFeedback(requestId, otherMemberId, selectId) {
@@ -1734,7 +1733,7 @@ function restoreLostModalAfterMapPick() {
           return;
       }
 
-      if (rating < 5 && window.confirm('Thank you for your private feedback. Would you like to pause future connection suggestions involving this member? You can change this later in Connection Preferences.')) {
+      if (rating < 5 && window.confirm('Are you sure you want to pause future connection suggestions involving this member? You can change this anytime.')) {
           const { error: prefError } = await db.from('connection_preferences').upsert({
               owner_user_id: currentUser.id,
               paused_member_id: otherMemberId
@@ -1809,8 +1808,10 @@ function restoreLostModalAfterMapPick() {
       panel.style.display = 'block';
       let html = '';
       alerts.forEach(alert => {
-        const isAccountNotice = /^Your MyBuddy account has been/i.test(String(alert.message || ''));
-        if (isAccountNotice) {
+        const messageText = String(alert.message || '');
+        const isAccountNotice = /^Your MyBuddy account has been/i.test(messageText);
+        const isFeedbackNotice = /^Your Click & Connect meetup feedback has been submitted/i.test(messageText);
+        if (isAccountNotice || isFeedbackNotice) {
           html += `<div style="background:white;padding:10px;border-radius:8px;border:1px solid #DCEBE0;display:flex;flex-direction:column;gap:10px;margin-bottom:8px;">
             <div style="font-size:12px;font-weight:600;color:#28563A;">${esc(alert.message)}</div>
             <button onclick="markAlertRead('${alert.id}')" style="background:#1F7A4D;color:white;border:0;padding:7px 8px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;">Dismiss</button>
