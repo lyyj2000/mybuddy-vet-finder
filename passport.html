@@ -337,6 +337,20 @@
         <div id="connection-requests-list"></div>
     </div>
 
+    <!-- PRIVATE FEEDBACK PANEL -->
+    <div id="private-feedback-panel" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:15px;margin-bottom:20px;display:none;">
+        <h3 style="margin:0 0 8px;color:#92400E;font-size:15px;font-weight:800;">💬 Private Meetup Feedback</h3>
+        <p style="margin:0 0 12px;color:#78350F;font-size:12px;">Your feedback is private. It is not shown to the other member and does not affect their public profile or account standing.</p>
+        <div id="private-feedback-list"></div>
+    </div>
+
+    <!-- CONNECTION PREFERENCES PANEL -->
+    <div id="connection-preferences-panel" style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:15px;margin-bottom:20px;display:none;">
+        <h3 style="margin:0 0 8px;color:#388E3C;font-size:15px;font-weight:800;">⚙️ Connection Preferences</h3>
+        <p style="margin:0 0 12px;color:#64748B;font-size:12px;">Manage members whose connection suggestions you have paused.</p>
+        <div id="connection-preferences-list"></div>
+    </div>
+
     <!-- MY REPORTS PANEL -->
     <div id="my-reports-panel" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 15px; margin-bottom: 20px; display: none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -758,6 +772,7 @@
     await loadPets(); 
     await loadMyReports(); 
     await loadConnectionRequests(); 
+    await loadPrivateFeedbackAndPreferences();
     await loadBuddyAlerts();
     
     const whatsappPanel = document.getElementById('whatsapp-panel');
@@ -1641,6 +1656,102 @@ function restoreLostModalAfterMapPick() {
     }
     panel.style.display = 'block';
     list.innerHTML = html;
+  }
+
+
+  // =======================================
+  // PRIVATE MEETUP FEEDBACK & CONNECTION PREFERENCES
+  // =======================================
+  async function loadPrivateFeedbackAndPreferences() {
+      if (!currentUser) return;
+      const feedbackPanel = document.getElementById('private-feedback-panel');
+      const feedbackList = document.getElementById('private-feedback-list');
+      const prefsPanel = document.getElementById('connection-preferences-panel');
+      const prefsList = document.getElementById('connection-preferences-list');
+      if (!feedbackPanel || !feedbackList || !prefsPanel || !prefsList) return;
+
+      const [{ data: completed, error: completedError }, { data: submitted, error: submittedError }, { data: paused, error: pausedError }] = await Promise.all([
+          db.from('connect_requests').select('id,sender_id,receiver_id,completed_at')
+              .eq('status', 'completed')
+              .lte('completed_at', new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString())
+              .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+              .order('completed_at', { ascending: false }),
+          db.from('member_private_feedback').select('connect_request_id').eq('from_user_id', currentUser.id),
+          db.from('connection_preferences').select('id,paused_member_id,created_at').eq('owner_user_id', currentUser.id).order('created_at', { ascending: false })
+      ]);
+
+      if (completedError || submittedError || pausedError) {
+          console.error('Unable to load feedback/preferences', completedError || submittedError || pausedError);
+          feedbackPanel.style.display = 'none';
+          prefsPanel.style.display = 'none';
+          return;
+      }
+
+      const submittedIds = new Set((submitted || []).map(x => x.connect_request_id));
+      const pending = (completed || []).filter(row => !submittedIds.has(row.id));
+      feedbackList.innerHTML = pending.map(row => {
+          const otherId = row.sender_id === currentUser.id ? row.receiver_id : row.sender_id;
+          const selectId = 'private-rating-' + row.id;
+          return `<div style="background:#fff;border:1px solid #FDE68A;border-radius:8px;padding:12px;margin-bottom:8px;">
+              <div style="font-size:13px;font-weight:800;color:#1E293B;margin-bottom:4px;">How was your meetup?</div>
+              <div style="font-size:11px;color:#64748B;margin-bottom:8px;">Please rate your experience privately from 1 to 10.</div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                  <select id="${selectId}" style="margin:0;flex:1;padding:9px;border:1px solid #CBD5E1;border-radius:6px;">
+                      <option value="">Choose a rating</option>
+                      ${Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1} / 10</option>`).join('')}
+                  </select>
+                  <button onclick="submitPrivateFeedback('${row.id}','${otherId}','${selectId}')" style="width:auto;padding:9px 12px;font-size:12px;">Submit</button>
+              </div>
+          </div>`;
+      }).join('');
+      feedbackPanel.style.display = pending.length ? 'block' : 'none';
+
+      prefsList.innerHTML = (paused || []).map(pref => {
+          const shortId = String(pref.paused_member_id).slice(-6).toUpperCase();
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:10px;margin-bottom:8px;">
+              <div><div style="font-size:12px;font-weight:800;color:#334155;">Suggestions paused</div><div style="font-size:10px;color:#64748B;">Member reference: ${shortId}</div></div>
+              <button onclick="restoreConnectionSuggestion('${pref.id}')" style="width:auto;background:#fff;color:#388E3C;border:1px solid #388E3C;padding:7px 10px;font-size:11px;">Allow suggestions again</button>
+          </div>`;
+      }).join('');
+      prefsPanel.style.display = paused && paused.length ? 'block' : 'none';
+  }
+
+  async function submitPrivateFeedback(requestId, otherMemberId, selectId) {
+      const select = document.getElementById(selectId);
+      const rating = Number(select && select.value);
+      if (!rating || rating < 1 || rating > 10) {
+          showCustomAlert('Choose a rating', 'Please select a private rating from 1 to 10.');
+          return;
+      }
+      const { error } = await db.from('member_private_feedback').insert({
+          connect_request_id: requestId,
+          from_user_id: currentUser.id,
+          to_user_id: otherMemberId,
+          rating
+      });
+      if (error) {
+          showCustomAlert('Could not submit feedback', error.message || 'Please try again later.');
+          return;
+      }
+
+      if (rating < 5 && window.confirm('Thank you for your private feedback. Would you like to pause future connection suggestions involving this member? You can change this later in Connection Preferences.')) {
+          const { error: prefError } = await db.from('connection_preferences').upsert({
+              owner_user_id: currentUser.id,
+              paused_member_id: otherMemberId
+          }, { onConflict: 'owner_user_id,paused_member_id', ignoreDuplicates: true });
+          if (prefError) console.error('Could not pause connection suggestions:', prefError);
+      }
+      showCustomAlert('Thank you', 'Your feedback has been submitted privately.');
+      await loadPrivateFeedbackAndPreferences();
+  }
+
+  async function restoreConnectionSuggestion(preferenceId) {
+      const { error } = await db.from('connection_preferences').delete().eq('id', preferenceId).eq('owner_user_id', currentUser.id);
+      if (error) {
+          showCustomAlert('Unable to update preferences', error.message || 'Please try again.');
+          return;
+      }
+      await loadPrivateFeedbackAndPreferences();
   }
 
   async function acceptRequest(requestId) {
