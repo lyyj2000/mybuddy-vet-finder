@@ -30,6 +30,68 @@
 .member-drawer-note{margin-top:18px;padding:13px;border-radius:9px;background:#f3f7f4;color:#53665a;font-size:12px;line-height:1.55}
 @media(max-width:520px){.member-drawer{padding:20px}.member-detail-grid{grid-template-columns:1fr}}
 
+/* Read-only Click & Connect history */
+.disconnect-history-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.disconnect-history-head h2{margin:0 0 5px;font-size:17px}
+.disconnect-history-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.disconnect-history-controls{display:grid;grid-template-columns:minmax(190px,2fr) minmax(155px,1fr) minmax(115px,.7fr);gap:12px;margin:18px 0 12px}
+.disconnect-history-controls label{display:grid;gap:6px;align-content:start;font-size:12px;font-weight:700;color:#425148;min-width:0}
+.disconnect-history-controls input,.disconnect-history-controls select{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:500}
+.disconnect-history-controls :focus-visible,#disconnect-history-refresh:focus-visible,.disconnect-history-table summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.disconnect-history-controls :disabled,#disconnect-history-refresh:disabled{opacity:.6;cursor:not-allowed}
+#disconnect-history-refresh{background:var(--green);color:white;border:0;white-space:nowrap}
+.disconnect-history-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 12px;color:var(--muted);font-size:12px;min-height:18px}
+.disconnect-history-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.disconnect-history-table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:730px;font-size:12px}
+.disconnect-history-table th{text-align:left;font-size:11px;background:#f3f7f4;color:#52645a;padding:12px 10px;font-weight:700}
+.disconnect-history-table td{padding:12px 10px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;line-height:1.5}
+.disconnect-history-table time{font-variant-numeric:tabular-nums;font-weight:600}
+.disconnect-history-date,.disconnect-history-time{display:block}
+.disconnect-history-time{font-weight:400;color:var(--muted)}
+.disconnect-history-ref{font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.disconnect-history-sub{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.disconnect-history-action{display:inline-block;border-radius:6px;font-weight:700;padding:4px 7px;font-size:11px;line-height:1.4}
+.disconnect-history-action.is-disconnected{background:#fff0ef;color:#9b3831}
+.disconnect-history-action.is-reconnected{background:#eaf5ee;color:#165b39}
+.disconnect-history-action.is-kept{background:#fff4d8;color:#86600d}
+.disconnect-history-action.is-other{background:#f1f4f2;color:#425148}
+.disconnect-history-table summary{cursor:pointer;color:var(--green-dark);font-weight:700}
+.disconnect-history-table dl{margin:8px 0 0;display:grid;gap:4px}
+.disconnect-history-table dt{font-size:10px;font-weight:700;color:var(--muted)}
+.disconnect-history-table dd{margin:0 0 5px;font-size:11px;overflow-wrap:anywhere;user-select:text}
+.disconnect-history-empty{padding:20px 12px;background:#f6f8f6;border:1px dashed var(--line);border-radius:10px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+.disconnect-history-error{padding:14px;border:1px solid #f0d0cc;border-radius:8px;background:#fff6f5;color:#9b3831;font-size:13px;line-height:1.6}
+.disconnect-history-note{font-size:12px;line-height:1.6;color:var(--muted);margin:14px 0 0}
+@media(max-width:900px){.disconnect-history-controls{grid-template-columns:1fr 1fr}.disconnect-history-controls label:first-child{grid-column:1/-1}}
+@media(max-width:680px){
+  .disconnect-history-head{gap:10px}
+  .disconnect-history-table-wrap{overflow:visible;border:0}
+  .disconnect-history-table{min-width:0;display:block}
+  .disconnect-history-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .disconnect-history-table tbody{display:grid;gap:10px}
+  .disconnect-history-table tr{display:block;border:1px solid var(--line);border-radius:10px;background:white;overflow:hidden;padding:3px 10px}
+  .disconnect-history-table td{display:grid;grid-template-columns:minmax(85px,.9fr) minmax(0,1.5fr);align-items:start;gap:8px;padding:9px 2px;border-top:1px solid var(--line)}
+  .disconnect-history-table td:first-child{border-top:0}
+  .disconnect-history-table td::before{content:attr(data-label);font-weight:700;color:#52645a;font-size:11px}
+  .disconnect-history-table td>*{min-width:0}
+  .disconnect-history-controls{gap:9px}
+  .disconnect-history-controls input,.disconnect-history-controls select{font-size:13px}
+}
+@media(max-width:360px){.disconnect-history-controls{grid-template-columns:1fr}}
+/* Alpha history shares the read-only history layout. */
+.alpha-history-controls{grid-template-columns:minmax(170px,1.2fr) minmax(155px,1fr) minmax(170px,1fr) minmax(100px,.6fr)}
+.alpha-history-table{min-width:790px}
+.alpha-history-table .alpha-event-note{display:block;margin-top:5px;font-size:11px;color:#52645a;overflow-wrap:anywhere}
+.alpha-history-expiry{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:4px}
+#alpha-history-refresh{background:var(--green);color:white;border:0;white-space:nowrap}
+#alpha-history-refresh:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:900px){.alpha-history-controls{grid-template-columns:1fr 1fr}.alpha-history-controls label:first-child{grid-column:auto}}
+@media(max-width:680px){.alpha-history-controls{grid-template-columns:1fr 1fr}.alpha-history-controls label:nth-child(1),.alpha-history-controls label:nth-child(3){grid-column:1/-1}.alpha-history-table{min-width:0}}
+@media(max-width:360px){.alpha-history-controls{grid-template-columns:1fr}.alpha-history-controls label{grid-column:1/-1!important}}
+
+.group-reward-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}.group-reward-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-reward-filters{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2fr) 100px;gap:12px;margin:18px 0 8px}.group-reward-filters label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:#475569;min-width:0}.group-reward-filters select,.group-reward-filters input{padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit;width:100%;min-width:0;box-sizing:border-box}.group-reward-message{font-size:13px;min-height:18px;color:#475569;margin:10px 0}.group-reward-message.error{color:#b91c1c}.group-card{border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:12px 0;min-width:0}.group-card h3{font-size:15px;margin:0}.group-card-head,.group-card-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.group-card-head>div{min-width:0}.group-meta{font-size:11px;color:#64748b;overflow-wrap:anywhere;margin:5px 0}.group-evidence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.group-metric{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;min-width:0}.group-metric strong{display:block;font-size:17px;color:#1e293b;overflow-wrap:anywhere}.group-metric span{font-size:11px;color:#64748b}.group-roster{border-top:1px solid #e2e8f0;margin-top:10px}.group-person{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,auto) minmax(64px,auto);align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:13px}.group-person strong,.group-person span{overflow-wrap:anywhere}.group-person .group-meta{margin-bottom:0}.group-card-actions{margin-top:12px;justify-content:flex-end}.group-card-actions button{padding:8px 12px;font-size:12px;flex:none}.group-total{font-size:14px;font-weight:700;margin-right:auto}.group-reward-note{background:#fff7ed;color:#9a3412;padding:9px 12px;border-radius:8px;font-size:12px;overflow-wrap:anywhere}.group-events{font-size:12px;color:#475569;overflow-wrap:anywhere;margin:12px 0}.group-events summary{cursor:pointer;font-weight:600}.group-pill{display:inline-block;font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;background:#e2e8f0;color:#475569}.group-pill.ok{background:#dcfce7;color:#166534}.group-pill.warn{background:#ffedd5;color:#9a3412}.group-pill.bad{background:#fee2e2;color:#991b1b}#group-reward-refresh{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 14px;font-weight:600;font-size:12px;color:#334155;cursor:pointer}#group-reward-refresh:hover{background:#f8fafc}.group-reward-panel button:disabled{opacity:.5;cursor:not-allowed}.group-reward-panel [hidden]{display:none!important}@media(max-width:650px){.group-reward-panel{padding:12px}.group-reward-filters{grid-template-columns:1fr 1fr}.group-reward-filters label:nth-child(2){grid-column:1/-1;grid-row:2}.group-evidence{gap:5px}.group-metric{padding:7px}.group-metric strong{font-size:14px}.group-card{padding:12px}.group-person{grid-template-columns:minmax(0,1fr) auto}.group-person>span:nth-child(2){grid-column:1;grid-row:2}.group-person>strong:last-child{grid-column:2;grid-row:1/span 2}.group-card-actions{justify-content:stretch}.group-card-actions button{flex:1}.group-total{width:100%}}
+
+.nb-panel{min-width:0}.nb-receipt-review{margin:12px 0}.nb-receipt-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.nb-receipt-btn{margin-top:12px}.nb-receipts,.nb-receipt-review{overflow-wrap:anywhere}.nb-filters{display:grid;grid-template-columns:minmax(120px,1fr) minmax(110px,1fr) minmax(220px,2fr);gap:12px;margin:16px 0}.nb-filters label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:#475569;min-width:0}.nb-filters input,.nb-filters select{width:100%;min-width:0;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}.nb-ref{font-size:12px;line-height:1.5;color:#64748b;overflow-wrap:anywhere;margin:6px 0}.nb-card{border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:12px 0;min-width:0}.nb-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.nb-card-head>div{min-width:0}.nb-card h3{font-size:14px;overflow-wrap:anywhere;margin:0}.nb-card-head p{color:#64748b;font-size:12px;margin:5px 0;overflow-wrap:anywhere}.nb-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.nb-metrics>div{background:#f8fafc;border:1px solid #e2e8f0;padding:9px;border-radius:8px;min-width:0}.nb-metrics span,.nb-refs span{display:block;color:#64748b;font-size:11px;margin-bottom:5px}.nb-metrics strong,.nb-refs strong{font-size:12px;overflow-wrap:anywhere}.nb-details{border-top:1px solid #e2e8f0;margin-top:12px;padding-top:10px;font-size:12px}.nb-details summary{cursor:pointer;font-weight:700;color:#1f7a4d}.nb-refs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.nb-refs>div{min-width:0}.nb-attempt{background:#f8fafc;border-radius:8px;padding:10px;margin:10px 0;overflow-wrap:anywhere}.nb-attempt p{margin:4px 0;color:#64748b;font-size:12px}.group-pill.provider{background:#dbeafe;color:#1d4ed8}.nb-card-footer{display:flex;justify-content:flex-end;margin-top:10px}.nb-attempt-btn:disabled{opacity:.5;cursor:wait}@media(max-width:650px){.nb-panel{padding:12px}.nb-filters{grid-template-columns:1fr 1fr}.nb-filters label:last-child{grid-column:1/-1}.nb-card{padding:11px}.nb-metrics{gap:5px}.nb-metrics>div{padding:7px}.nb-refs{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -47,6 +109,8 @@
       <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
       <button class="nav-btn" data-page="notifications" onclick="showAdminPage('notifications',this)"><span class="nav-icon">✉</span>Notification Monitoring</button>
       <button class="nav-btn" data-page="trust" onclick="showAdminPage('trust',this)"><span class="nav-icon">🛡</span>Trust &amp; Safety</button>
+      <button class="nav-btn" data-page="disconnect-history" onclick="showAdminPage('disconnect-history',this)"><span class="nav-icon">◷</span>Disconnect History</button>
+      <button class="nav-btn" data-page="alpha-history" onclick="showAdminPage('alpha-history',this)"><span class="nav-icon">↔</span>Alpha Handover History</button>
     </nav>
     <div class="nav-label">EXISTING OPERATIONS</div>
     <nav class="nav-list" aria-label="Existing operations">
@@ -135,7 +199,15 @@
 
       <section id="page-bookings" class="module-panel"><div class="page-intro"><h1>Booking Management</h1><p>Review and manage bookings submitted through MyBuddy services.</p></div><h2 class="section-title">📅 Vendor Bookings</h2><div id="bookings-container" class="table-wrap"><p class="loading-text">Loading bookings...</p></div></section>
 
-      <section id="page-buddycoins" class="module-panel"><div class="page-intro"><h1>Buddycoin Management</h1><p>Review reward activity and maintain a transparent transaction history.</p></div><h2 class="section-title">🐾 Click &amp; Connect — Meetup Reward Approvals</h2><p style="font-size:13px;color:#64748B;margin:0 0 14px;">Approve verified meetups to award 100 Buddycoins to the host and 50 Buddycoins to the seeker.</p><div id="meetup-rewards-container"><p class="loading-text">Loading meetup approvals...</p></div><div class="module-placeholder" style="margin-top:18px;"><h2>More Buddycoin controls coming later</h2><p>Member balances, transaction history and monthly reward-limit management will be added in a later stage.</p><span class="placeholder-tag">STAGE B · IN PROGRESS</span></div></section>
+      <section id="page-buddycoins" class="module-panel">
+        <div class="page-intro"><h1>Buddycoin Management</h1><p>Review GPS-verified Click &amp; Connect meetups before awarding rewards.</p></div>
+        <div class="disconnect-history-card group-reward-panel">
+          <div class="group-reward-top"><div><h2 class="section-title" style="margin:0 0 6px">Meetup Reward Approvals</h2><p style="color:#64748b;font-size:13px;margin:0">Alpha · 100 Buddycoins &nbsp; Seeker · 50 Buddycoins &nbsp; Five rewards per role per Singapore calendar month.</p></div><button type="button" class="btn-mini btn-outline" id="group-reward-refresh" onclick="loadMeetupRewards()">Refresh</button></div>
+          <div class="group-reward-filters"><label>View<select id="group-reward-view" onchange="loadMeetupRewards()"><option value="pending">Pending &amp; flagged</option><option value="history">Approval history</option></select></label><label>Meetup ID (optional)<input id="group-reward-id" type="search" placeholder="Full meetup UUID" onchange="loadMeetupRewards()"></label><label>Show<select id="group-reward-limit" onchange="loadMeetupRewards()"><option>50</option><option selected>100</option><option>250</option></select></label></div>
+          <p id="group-reward-message" role="status" aria-live="polite" class="group-reward-message"></p><div id="group-rewards-container" aria-live="polite"></div>
+          <div id="legacy-reward-section" hidden><h3 class="section-title">Unlinked legacy pair requests</h3><p style="color:#64748b;font-size:12px">Only historical pair requests without a group meetup appear here.</p><div id="meetup-rewards-container"></div></div>
+        </div>
+      </section>
 
       <section id="page-passport" class="module-panel"><div class="page-intro"><h1>Pet Passport Management</h1><p>Support members with their pet profiles and passport records.</p></div><div class="module-placeholder"><h2>Pet Passport tools are being prepared</h2><p>This area will provide controlled support for pet records while preserving member privacy and database security.</p><span class="placeholder-tag">PLANNED MODULE · STAGE B</span></div></section>
 
@@ -147,6 +219,14 @@
 
       <section id="page-trust" class="module-panel">
         <div class="page-intro"><h1>Trust &amp; Safety</h1><p>Private member complaints and safety concerns. Reports are confidential and require human review.</p></div>
+        <div class="report-card disconnect-history-head">
+          <div><h2>Disconnect &amp; Reconnect History</h2><p>Review Click &amp; Connect matching restrictions and member decisions.</p></div>
+          <button class="top-btn" type="button" onclick="showAdminPage('disconnect-history')">View history</button>
+        </div>
+        <div class="report-card disconnect-history-head">
+          <div><h2>Alpha Handover History</h2><p>Review cancellations, invitations, responses, promotion and final outcomes.</p></div>
+          <button class="top-btn" type="button" onclick="showAdminPage('alpha-history')">View handovers</button>
+        </div>
         <div class="report-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <div><h2 style="margin:0 0 5px;font-size:17px;">Member incident reports</h2><p style="margin:0;color:#718078;font-size:12px;">Only authorised Admins can access these reports and private evidence.</p></div>
@@ -154,6 +234,61 @@
           </div>
           <div id="incident-alerts-container" style="margin-top:16px;"></div>
           <div id="incident-reports-container" style="margin-top:18px;"><p class="loading-text">Loading reports…</p></div>
+        </div>
+      </section>
+
+      <section id="page-alpha-history" class="module-panel" aria-labelledby="alpha-history-title">
+        <div class="page-intro"><h1 id="alpha-history-title">Alpha Handover History</h1><p>Read-only audit of Alpha cancellations, eligible Seeker invitations and final meetup outcomes. Authorised Admin access only.</p></div>
+        <div class="report-card">
+          <div class="disconnect-history-head">
+            <div><h2>Handover events</h2><p>Recorded reasons, invitation order, deadlines, responses and replacements.</p></div>
+            <button class="top-btn" id="alpha-history-refresh" type="button" onclick="loadAlphaHistory()">Refresh history</button>
+          </div>
+          <div class="disconnect-history-controls alpha-history-controls">
+            <label>Search loaded records<input id="alpha-history-search" type="search" placeholder="Handover, member or event ID" autocomplete="off" oninput="renderAlphaHistory()" disabled></label>
+            <label>Event type<select id="alpha-history-type" onchange="renderAlphaHistory()" disabled>
+              <option value="">All events</option><option value="handover_started">Alpha cancelled</option><option value="candidate_invited">Invitation sent</option><option value="candidate_accepted">Accepted</option><option value="candidate_declined">Declined</option><option value="candidate_timed_out">Timed out</option><option value="candidate_skipped">No longer eligible</option><option value="alpha_promoted">New Alpha confirmed</option><option value="meetup_cancelled">Meetup cancelled</option>
+            </select></label>
+            <label>Exact meetup ID (optional)<input id="alpha-history-meetup" type="search" placeholder="Full meetup UUID" autocomplete="off" onchange="loadAlphaHistory()"></label>
+            <label>Recent events<select id="alpha-history-limit" onchange="loadAlphaHistory()"><option value="100">100</option><option value="200">200</option><option value="500">500</option></select></label>
+          </div>
+          <div class="disconnect-history-meta"><span id="alpha-history-count" role="status" aria-live="polite">History not loaded.</span><span>Singapore time (SGT)</span></div>
+          <div id="alpha-history-container" aria-busy="false"><p class="disconnect-history-empty">Select Refresh history to load events.</p></div>
+          <p class="disconnect-history-note">Events are displayed newest first. Filter by an exact meetup ID to retrieve its history, or search the loaded events by handover ID to follow one handover lifecycle. Timeout and promotion are recorded separately; these records cannot be edited here.</p>
+        </div>
+      </section>
+
+      <section id="page-disconnect-history" class="module-panel" aria-labelledby="disconnect-history-title">
+        <div class="page-intro">
+          <h1 id="disconnect-history-title">Disconnect &amp; Reconnect History</h1>
+          <p>Review Click &amp; Connect member decisions. Authorised Admin access only; records are read-only.</p>
+        </div>
+        <div class="report-card">
+          <div class="disconnect-history-head">
+            <div><h2>Member connection history</h2><p>Latest recorded Disconnect, Reconnect and Keep Disconnected events.</p></div>
+            <button class="top-btn" id="disconnect-history-refresh" type="button" onclick="loadDisconnectHistory()">Refresh history</button>
+          </div>
+          <div class="disconnect-history-controls">
+            <label for="disconnect-history-search">Search references
+              <input id="disconnect-history-search" type="search" placeholder="Member, meetup or event ID" autocomplete="off" oninput="renderDisconnectHistory()" disabled>
+            </label>
+            <label for="disconnect-history-action">Action
+              <select id="disconnect-history-action" onchange="renderDisconnectHistory()" disabled>
+                <option value="">All actions</option>
+                <option value="disconnected">Disconnect</option>
+                <option value="reconnected">Reconnect</option>
+                <option value="kept_disconnected">Keep Disconnected</option>
+              </select>
+            </label>
+            <label for="disconnect-history-limit">Recent events
+              <select id="disconnect-history-limit" onchange="loadDisconnectHistory()">
+                <option value="100">100</option><option value="200">200</option><option value="500">500</option>
+              </select>
+            </label>
+          </div>
+          <div class="disconnect-history-meta"><span id="disconnect-history-count" role="status" aria-live="polite">History not loaded.</span><span>Singapore time (SGT)</span></div>
+          <div id="disconnect-history-container" aria-busy="false"><p class="disconnect-history-empty">Select Refresh history to load records.</p></div>
+          <p class="disconnect-history-note">Search and action filters apply to the loaded recent events only. A Reconnect removes only the initiating member’s own restriction; another member’s restriction may still apply.</p>
         </div>
       </section>
 
@@ -169,21 +304,16 @@
       </section>
 
       <section id="page-notifications" class="module-panel">
-        <div class="page-intro"><h1>Notification Monitoring</h1><p>Track in-app, email and WhatsApp notification delivery, retries and provider responses.</p></div>
-        <div class="report-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <div><h2 style="margin:0 0 5px;font-size:17px;">Central delivery history</h2><p style="margin:0;color:#718078;font-size:12px;">Latest 200 notification delivery records. Access is restricted to authorised Admins.</p></div>
-            <button class="top-btn" onclick="loadNotificationMonitoring()" style="background:#1f7a4d;color:white;border:0;">Refresh deliveries</button>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
-            <select id="notification-status-filter" onchange="loadNotificationMonitoring()" style="padding:10px;border:1px solid #E2E8F0;border-radius:8px;font:inherit;">
-              <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="accepted">Accepted</option><option value="delivered">Delivered</option><option value="failed">Failed</option><option value="skipped">Skipped</option>
-            </select>
-            <select id="notification-channel-filter" onchange="loadNotificationMonitoring()" style="padding:10px;border:1px solid #E2E8F0;border-radius:8px;font:inherit;">
-              <option value="">All channels</option><option value="in_app">In-app</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option>
-            </select>
-          </div>
-          <div id="notification-monitoring-container" style="margin-top:18px;"><p class="loading-text">Notification delivery history will appear here.</p></div>
+        <div class="page-intro"><h1>Notification Monitoring</h1><p>Track in-app delivery, provider acceptance, verified receipts, retries and failures.</p></div>
+        <div class="report-card nb-panel">
+          <div class="group-reward-top"><div><h2 class="section-title" style="margin:0 0 6px">Central delivery history</h2><p class="nb-ref">Provider acceptance is not proof of email or WhatsApp receipt. Email delivery confirms acceptance by the receiving mail server, not that the member read it.</p></div><button class="top-btn" type="button" onclick="loadNotificationMonitoring()">Refresh deliveries</button></div>
+          <div class="nb-filters"><label>Status<select id="notification-status-filter" onchange="loadNotificationMonitoring()"><option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="accepted">Accepted by provider</option><option value="delivered">Delivered / stored</option><option value="failed">Failed</option><option value="skipped">Skipped</option></select></label><label>Channel<select id="notification-channel-filter" onchange="loadNotificationMonitoring()"><option value="">All channels</option><option value="in_app">In-app</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></label><label>Reference UUID<input id="notification-reference-filter" type="search" placeholder="Meetup, handover, review or job ID" onchange="loadNotificationMonitoring()"></label></div>
+          <details class="nb-details nb-receipt-review"><summary>Provider receipt review</summary>
+            <p class="nb-ref">Unmatched receipts may belong to another message or arrive before the send reference. No automatic resend. Accepted deliveries older than 24 hours remain unconfirmed.</p>
+            <div class="nb-receipt-buttons"><button class="top-btn" type="button" data-nb-review="unmatched">Unmatched receipts</button><button class="top-btn" type="button" data-nb-review="overdue">Awaiting receipt (24h+)</button></div>
+            <div id="notification-receipt-review" aria-live="polite" role="status"></div>
+          </details>
+          <p class="nb-ref" id="notification-count" role="status" aria-live="polite"></p><div id="notification-monitoring-container" aria-live="polite"></div>
         </div>
       </section>
     </div>
@@ -212,6 +342,392 @@
     let showHistory = false;
     let memberRecords = [];
 
+    // Admin connection history — only the existing role-gated read RPC is used.
+    const disconnectHistoryState = { rows: [], loaded: false, limit: 100, generation: 0 };
+    const DISCONNECT_HISTORY_ACTIONS = Object.freeze({
+        disconnected: { label: 'Disconnect', css: 'is-disconnected' },
+        reconnected: { label: 'Reconnect', css: 'is-reconnected' },
+        kept_disconnected: { label: 'Keep Disconnected', css: 'is-kept' }
+    });
+    const disconnectDateFormat = new Intl.DateTimeFormat('en-SG', {
+        timeZone: 'Asia/Singapore', day: '2-digit', month: 'short', year: 'numeric'
+    });
+    const disconnectTimeFormat = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Singapore', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+
+    function disconnectHistoryAllowed() {
+        return Boolean(currentUser?.id && ['admin', 'super_admin'].includes(currentRole));
+    }
+
+    function disconnectHistoryNode(tag, className, value) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (value !== undefined && value !== null) node.textContent = String(value);
+        return node;
+    }
+
+    function disconnectHistoryControls(enabled, busy = false) {
+        document.getElementById('disconnect-history-search').disabled = !enabled;
+        document.getElementById('disconnect-history-action').disabled = !enabled;
+        document.getElementById('disconnect-history-limit').disabled = busy || !disconnectHistoryAllowed();
+        const refresh = document.getElementById('disconnect-history-refresh');
+        refresh.disabled = busy || !disconnectHistoryAllowed();
+        refresh.textContent = busy ? 'Loading…' : 'Refresh history';
+    }
+
+    function disconnectHistoryMessage(message, isError = false) {
+        const container = document.getElementById('disconnect-history-container');
+        const node = disconnectHistoryNode('p', isError ? 'disconnect-history-error' : 'disconnect-history-empty', message);
+        if (isError) node.setAttribute('role', 'alert');
+        container.replaceChildren(node);
+    }
+
+    function clearDisconnectHistory() {
+        disconnectHistoryState.generation++;
+        disconnectHistoryState.rows = [];
+        disconnectHistoryState.loaded = false;
+        document.getElementById('disconnect-history-search').value = '';
+        document.getElementById('disconnect-history-action').value = '';
+        document.getElementById('disconnect-history-count').textContent = 'History not loaded.';
+        document.getElementById('disconnect-history-container').setAttribute('aria-busy', 'false');
+        disconnectHistoryMessage('Select Refresh history to load records.');
+        disconnectHistoryControls(false);
+    }
+
+    function disconnectHistoryError(error) {
+        const code = String(error?.code || '');
+        const message = String(error?.message || '');
+        if (code === 'PGRST202' || code === '42883') {
+            return 'History is not available on this database yet. Deploy the corrected Disconnect & Reconnect migration, then refresh.';
+        }
+        if (code === '42501' || /admin permission required|permission denied|not authorized|not authorised/i.test(message)) {
+            return 'Access denied. Only authorised Admins and Super Admins can view this history.';
+        }
+        return 'Unable to load connection history. Check your connection and try Refresh history.';
+    }
+
+    async function loadDisconnectHistory() {
+        const container = document.getElementById('disconnect-history-container');
+        const count = document.getElementById('disconnect-history-count');
+        if (!container) return;
+        const generation = ++disconnectHistoryState.generation;
+        disconnectHistoryState.rows = [];
+        disconnectHistoryState.loaded = false;
+        container.setAttribute('aria-busy', 'false');
+        if (!disconnectHistoryAllowed()) {
+            count.textContent = 'Access restricted.';
+            disconnectHistoryMessage('Sign in as an authorised Admin or Super Admin to view this history.', true);
+            disconnectHistoryControls(false);
+            return;
+        }
+
+        const userId = currentUser.id;
+        const requested = Number(document.getElementById('disconnect-history-limit').value);
+        const limit = [100, 200, 500].includes(requested) ? requested : 100;
+        disconnectHistoryState.limit = limit;
+        count.textContent = 'Loading latest history…';
+        container.setAttribute('aria-busy', 'true');
+        disconnectHistoryMessage('Loading connection history…');
+        disconnectHistoryControls(false, true);
+
+        const stillCurrent = () => generation === disconnectHistoryState.generation &&
+            disconnectHistoryAllowed() && currentUser.id === userId &&
+            document.getElementById('page-disconnect-history').classList.contains('active');
+
+        try {
+            const { data, error } = await supabaseClient.rpc(
+                'admin_list_click_connect_disconnection_history', { p_limit: limit }
+            );
+            if (!stillCurrent()) return;
+            if (error) throw error;
+            if (!Array.isArray(data)) throw new Error('Unexpected history response');
+            disconnectHistoryState.rows = data.filter(row => row && typeof row === 'object');
+            disconnectHistoryState.loaded = true;
+            disconnectHistoryControls(true);
+            renderDisconnectHistory();
+        } catch (error) {
+            if (!stillCurrent()) return;
+            disconnectHistoryState.rows = [];
+            disconnectHistoryState.loaded = false;
+            count.textContent = 'History unavailable.';
+            disconnectHistoryMessage(disconnectHistoryError(error), true);
+            disconnectHistoryControls(false);
+        } finally {
+            if (stillCurrent()) container.setAttribute('aria-busy', 'false');
+        }
+    }
+
+    function disconnectHistoryAction(action) {
+        return Object.hasOwn(DISCONNECT_HISTORY_ACTIONS, action)
+            ? DISCONNECT_HISTORY_ACTIONS[action]
+            : { label: 'Other recorded action', css: 'is-other' };
+    }
+
+    function disconnectHistoryShortRef(value) {
+        const id = String(value ?? '').trim();
+        return id.length > 15 ? id.slice(0, 8) + '…' + id.slice(-4) : id || '—';
+    }
+
+    function disconnectHistoryRef(value, linked = false) {
+        const box = disconnectHistoryNode('span');
+        const ref = disconnectHistoryNode('span', 'disconnect-history-ref', disconnectHistoryShortRef(value));
+        if (value) ref.title = String(value);
+        box.append(ref);
+        if (linked) box.append(disconnectHistoryNode('span', 'disconnect-history-sub', 'Linked via Disconnect'));
+        return box;
+    }
+
+    function disconnectHistoryRecordDetails(row, related, linked) {
+        const details = disconnectHistoryNode('details');
+        details.append(disconnectHistoryNode('summary', '', 'View record'));
+        const fields = [
+            ['Event ID', row.id],
+            ['Restriction lifecycle ID', row.disconnection_id],
+            ['Initiating member ID', row.actor_user_id],
+            ['Other member ID', row.target_user_id],
+            [linked ? 'Meetup ID (via Disconnect)' : 'Related meetup ID', related],
+            ['Recorded action', row.action],
+            ['Recorded timestamp (UTC)', row.created_at]
+        ];
+        const list = disconnectHistoryNode('dl');
+        fields.forEach(([label, value]) => {
+            list.append(disconnectHistoryNode('dt', '', label));
+            list.append(disconnectHistoryNode('dd', 'disconnect-history-ref', value || 'Not recorded'));
+        });
+        details.append(list);
+        return details;
+    }
+
+    function renderDisconnectHistory() {
+        if (!disconnectHistoryAllowed() || !disconnectHistoryState.loaded) return;
+        const container = document.getElementById('disconnect-history-container');
+        const all = disconnectHistoryState.rows;
+        const action = document.getElementById('disconnect-history-action').value;
+        const term = document.getElementById('disconnect-history-search').value.trim().toLowerCase();
+        // The initial Disconnect can carry a meetup ID even when later events
+        // don't. Link only when the original event exists in the loaded window.
+        const linkedMeetups = new Map();
+        for (const row of all) {
+            if (row.action === 'disconnected' && row.disconnection_id && row.related_meetup_id) {
+                linkedMeetups.set(row.disconnection_id, row.related_meetup_id);
+            }
+        }
+        const relatedFor = row => row.related_meetup_id || linkedMeetups.get(row.disconnection_id) || null;
+        const rows = all.filter(row => {
+            if (action && row.action !== action) return false;
+            return !term || [row.id, row.disconnection_id, row.actor_user_id, row.target_user_id,
+                row.related_meetup_id, relatedFor(row)].some(value => String(value ?? '').toLowerCase().includes(term));
+        });
+
+        const limit = disconnectHistoryState.limit;
+        document.getElementById('disconnect-history-count').textContent =
+            'Showing ' + rows.length + ' of ' + all.length + ' loaded events' +
+            (all.length >= limit ? ' · latest ' + limit + ' only' : '');
+        if (!all.length) {
+            disconnectHistoryMessage('No Disconnect or Reconnect history has been recorded yet.');
+            return;
+        }
+        if (!rows.length) {
+            disconnectHistoryMessage('No loaded events match your search or action filter.');
+            return;
+        }
+
+        const wrap = disconnectHistoryNode('div', 'disconnect-history-table-wrap');
+        wrap.tabIndex = 0;
+        wrap.setAttribute('role', 'region');
+        wrap.setAttribute('aria-label', 'Read-only Disconnect and Reconnect records');
+        const table = disconnectHistoryNode('table', 'disconnect-history-table');
+        table.setAttribute('aria-label', 'Click and Connect history');
+        const head = table.createTHead().insertRow();
+        const headers = ['Recorded at (SGT)', 'Action', 'Initiated by', 'Other member', 'Related meetup', 'Record details'];
+        const widths = ['16%', '16%', '15%', '15%', '16%', '22%'];
+        headers.forEach((label, i) => {
+            const th = disconnectHistoryNode('th', '', label);
+            th.scope = 'col';
+            th.style.width = widths[i];
+            head.append(th);
+        });
+        const body = table.createTBody();
+        const fragment = document.createDocumentFragment();
+        rows.forEach(row => {
+            const tr = disconnectHistoryNode('tr');
+            const cell = (label, node) => {
+                const td = disconnectHistoryNode('td');
+                td.dataset.label = label;
+                td.append(node);
+                tr.append(td);
+            };
+            const date = row.created_at ? new Date(row.created_at) : null;
+            const when = disconnectHistoryNode('span');
+            if (date && Number.isFinite(date.getTime())) {
+                const time = disconnectHistoryNode('time');
+                time.dateTime = date.toISOString();
+                time.append(disconnectHistoryNode('span', 'disconnect-history-date', disconnectDateFormat.format(date)),
+                    disconnectHistoryNode('span', 'disconnect-history-time', disconnectTimeFormat.format(date)));
+                when.append(time);
+            } else {
+                when.textContent = 'Not recorded';
+            }
+            const act = disconnectHistoryAction(row.action);
+            const actionBox = disconnectHistoryNode('span');
+            actionBox.append(disconnectHistoryNode('span', 'disconnect-history-action ' + act.css, act.label));
+            const related = relatedFor(row);
+            const linked = Boolean(related && !row.related_meetup_id);
+            cell(headers[0], when);
+            cell(headers[1], actionBox);
+            cell(headers[2], disconnectHistoryRef(row.actor_user_id));
+            cell(headers[3], disconnectHistoryRef(row.target_user_id));
+            cell(headers[4], disconnectHistoryRef(related, linked));
+            cell(headers[5], disconnectHistoryRecordDetails(row, related, linked));
+            fragment.append(tr);
+        });
+        body.append(fragment);
+        wrap.append(table);
+        container.replaceChildren(wrap);
+    }
+
+    // Alpha Handover audit — no mutation or approval controls in this section.
+    const alphaHistoryState={rows:[],loaded:false,limit:100,generation:0,meetup:''};
+    const ALPHA_EVENT_TYPES=Object.freeze({
+        handover_started:['Alpha cancelled','is-disconnected'],
+        candidate_invited:['Invitation sent','is-other'],
+        candidate_accepted:['Accepted','is-reconnected'],
+        candidate_declined:['Declined','is-disconnected'],
+        candidate_timed_out:['Timed out','is-kept'],
+        candidate_skipped:['No longer eligible','is-kept'],
+        alpha_promoted:['New Alpha confirmed','is-reconnected'],
+        meetup_cancelled:['Meetup cancelled','is-disconnected']
+    });
+    function alphaHistoryMessage(message,error=false){
+        const node=disconnectHistoryNode('p',error?'disconnect-history-error':'disconnect-history-empty',message);
+        if(error) node.setAttribute('role','alert');
+        document.getElementById('alpha-history-container').replaceChildren(node);
+    }
+    function alphaHistoryControls(ready,busy=false){
+        ['alpha-history-search','alpha-history-type'].forEach(id=>document.getElementById(id).disabled=!ready);
+        ['alpha-history-meetup','alpha-history-limit','alpha-history-refresh'].forEach(id=>document.getElementById(id).disabled=busy||!disconnectHistoryAllowed());
+        document.getElementById('alpha-history-refresh').textContent=busy?'Loading…':'Refresh history';
+    }
+    function clearAlphaHistory(){
+        alphaHistoryState.generation++;
+        alphaHistoryState.rows=[];
+        alphaHistoryState.loaded=false;
+        ['alpha-history-search','alpha-history-type','alpha-history-meetup'].forEach(id=>document.getElementById(id).value='');
+        document.getElementById('alpha-history-count').textContent='History not loaded.';
+        document.getElementById('alpha-history-container').setAttribute('aria-busy','false');
+        alphaHistoryMessage('Select Refresh history to load events.');
+        alphaHistoryControls(false);
+    }
+    async function loadAlphaHistory(){
+        const generation=++alphaHistoryState.generation;
+        const count=document.getElementById('alpha-history-count');
+        const container=document.getElementById('alpha-history-container');
+        alphaHistoryState.rows=[];alphaHistoryState.loaded=false;
+        container.setAttribute('aria-busy','false');
+        if(!disconnectHistoryAllowed()){
+            count.textContent='Access restricted.';alphaHistoryMessage('Sign in as an authorised Admin or Super Admin.',true);alphaHistoryControls(false);return;
+        }
+        const userId=currentUser.id;
+        const meetup=document.getElementById('alpha-history-meetup').value.trim();
+        if(meetup&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(meetup)){
+            count.textContent='Meetup ID is incomplete.';alphaHistoryMessage('Enter a complete meetup UUID, or clear the field to view recent events.',true);alphaHistoryControls(false);return;
+        }
+        const requested=Number(document.getElementById('alpha-history-limit').value);
+        const limit=[100,200,500].includes(requested)?requested:100;
+        alphaHistoryState.limit=limit;alphaHistoryState.meetup=meetup;
+        count.textContent='Loading handover history…';alphaHistoryMessage('Loading Alpha Handover events…');alphaHistoryControls(false,true);container.setAttribute('aria-busy','true');
+        const stillCurrent=()=>generation===alphaHistoryState.generation&&disconnectHistoryAllowed()&&currentUser.id===userId&&document.getElementById('page-alpha-history').classList.contains('active');
+        try{
+            const {data,error}=await supabaseClient.rpc('admin_list_click_connect_alpha_handover_history',{p_meetup_id:meetup||null,p_limit:limit});
+            if(!stillCurrent())return;
+            if(error)throw error;
+            if(!Array.isArray(data))throw new Error('Unexpected history response');
+            alphaHistoryState.rows=data.filter(row=>row&&typeof row==='object');alphaHistoryState.loaded=true;alphaHistoryControls(true);renderAlphaHistory();
+        }catch(error){
+            if(!stillCurrent())return;
+            count.textContent='History unavailable.';
+            const code=String(error?.code||''),msg=String(error?.message||'');
+            alphaHistoryMessage(code==='PGRST202'||code==='42883'?'The Alpha Handover History RPC is not available on this database. Check the development migration and refresh.':
+                code==='42501'||/admin access required|permission denied|not authorised/i.test(msg)?'Access denied. Only authorised Admins can view these records.':
+                'Unable to load handover history. Check your connection and refresh.',true);
+            alphaHistoryControls(false);
+        }finally{if(stillCurrent())container.setAttribute('aria-busy','false');}
+    }
+    function alphaHistoryDate(value){
+        const date=value?new Date(value):null;
+        return date&&Number.isFinite(date.getTime())?disconnectDateFormat.format(date)+' '+disconnectTimeFormat.format(date):'Not recorded';
+    }
+    function alphaHistoryDetails(row){
+        const box=disconnectHistoryNode('details');
+        box.append(disconnectHistoryNode('summary','','View record'));
+        const dl=disconnectHistoryNode('dl');
+        for(const [label,value] of [
+          ['Event ID',row.id],['Handover ID',row.handover_id],['Meetup ID',row.meetup_id],
+          ['Original Alpha ID',row.original_alpha_user_id],['Actor ID',row.actor_user_id||'System'],
+          ['Candidate / replacement ID',row.candidate_user_id],['Invitation order',row.invitation_order],
+          ['Invitation expiry (SGT)',row.invitation_expires_at?alphaHistoryDate(row.invitation_expires_at):null],
+          ['Recorded at (UTC)',row.created_at],['Recorded reason',row.event_payload?.reason],
+          ['Accepted participant count',row.event_payload?.participant_count],
+          ['Invalidated GPS confirmations',row.event_payload?.gps_confirmations_invalidated],
+          ['Notification dedupe reference',row.dedupe_key]
+        ]){
+          dl.append(disconnectHistoryNode('dt','',label),disconnectHistoryNode('dd','disconnect-history-ref',value??'Not recorded'));
+        }
+        box.append(dl);
+        if(nbUUID.test(row.handover_id)){const link=disconnectHistoryNode('button','top-btn','View notifications');link.type='button';link.addEventListener('click',()=>openNotificationReference(row.handover_id));box.append(link);}
+        return box;
+    }
+    function renderAlphaHistory(){
+        if(!disconnectHistoryAllowed()||!alphaHistoryState.loaded)return;
+        const all=alphaHistoryState.rows;
+        const filter=document.getElementById('alpha-history-type').value;
+        const term=document.getElementById('alpha-history-search').value.trim().toLowerCase();
+        const rows=all.filter(row=>(!filter||row.event_type===filter)&&(!term||[
+          row.id,row.handover_id,row.meetup_id,row.original_alpha_user_id,row.actor_user_id,row.candidate_user_id,row.event_payload?.reason
+        ].some(value=>String(value??'').toLowerCase().includes(term))));
+        document.getElementById('alpha-history-count').textContent='Showing '+rows.length+' of '+all.length+' loaded events'+(all.length>=alphaHistoryState.limit?' · latest '+alphaHistoryState.limit+' only':'')+(alphaHistoryState.meetup?' · selected meetup':'');
+        if(!all.length){alphaHistoryMessage('No Alpha Handover events have been recorded for this selection.');return;}
+        if(!rows.length){alphaHistoryMessage('No loaded events match your filters.');return;}
+        const wrap=disconnectHistoryNode('div','disconnect-history-table-wrap');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Read-only Alpha Handover history');
+        const table=disconnectHistoryNode('table','disconnect-history-table alpha-history-table');table.setAttribute('aria-label','Alpha Handover events');
+        const header=table.createTHead().insertRow();
+        const headings=['Recorded at (SGT)','Event / reason','Original Alpha','Invited / new Alpha','Invitation / expiry (SGT)','Meetup / details'];
+        const widths=['15%','24%','14%','14%','16%','17%'];
+        headings.forEach((label,i)=>{const th=disconnectHistoryNode('th','',label);th.scope='col';th.style.width=widths[i];header.append(th);});
+        const body=table.createTBody();
+        for(const row of rows){
+            const tr=body.insertRow();
+            const cell=(i,node)=>{const td=tr.insertCell();td.dataset.label=headings[i];td.append(node);};
+            const when=disconnectHistoryNode('span');
+            const date=row.created_at?new Date(row.created_at):null;
+            if(date&&Number.isFinite(date.getTime())){const time=disconnectHistoryNode('time');time.dateTime=date.toISOString();time.append(disconnectHistoryNode('span','disconnect-history-date',disconnectDateFormat.format(date)),disconnectHistoryNode('span','disconnect-history-time',disconnectTimeFormat.format(date)));when.append(time);}else when.textContent='Not recorded';
+            const type=Object.hasOwn(ALPHA_EVENT_TYPES,row.event_type)?ALPHA_EVENT_TYPES[row.event_type]:['Other recorded event','is-other'];
+            const event=disconnectHistoryNode('span');event.append(disconnectHistoryNode('span','disconnect-history-action '+type[1],type[0]));
+            if(row.event_payload?.reason)event.append(disconnectHistoryNode('span','alpha-event-note',row.event_payload.reason));
+            const invite=disconnectHistoryNode('span','',row.invitation_order?'Invitation #'+row.invitation_order:'—');
+            if(row.invitation_expires_at)invite.append(disconnectHistoryNode('span','alpha-history-expiry',alphaHistoryDate(row.invitation_expires_at)));
+            const detail=disconnectHistoryNode('div');detail.append(disconnectHistoryRef(row.meetup_id),alphaHistoryDetails(row));
+            cell(0,when);cell(1,event);cell(2,disconnectHistoryRef(row.original_alpha_user_id));cell(3,disconnectHistoryRef(row.candidate_user_id));cell(4,invite);cell(5,detail);
+        }
+        wrap.append(table);document.getElementById('alpha-history-container').replaceChildren(wrap);
+    }
+
+    // Clear sensitive history immediately if another tab signs out or switches
+    // the authenticated account; never store history rows in localStorage.
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT' || (currentUser && session?.user?.id && session.user.id !== currentUser.id)) {
+            currentUser = null;
+            currentRole = null;
+            clearDisconnectHistory();
+            clearAlphaHistory();
+            clearGroupRewards();
+            nbClear();
+            document.getElementById('dashboard-content').classList.add('hidden');
+            document.getElementById('auth-warning').classList.remove('hidden');
+        }
+    });
+
     async function getCurrentAdminRole() {
         const { data: isSuperAdmin, error: superError } = await supabaseClient.rpc('has_admin_role', {
             allowed_roles: ['super_admin']
@@ -238,6 +754,8 @@
     const ADMIN_PAGE_TITLES = {
         overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
+        'alpha-history': 'Alpha Handover History',
+        'disconnect-history': 'Disconnect & Reconnect History',
         referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', trust: 'Trust & Safety'
     };
 
@@ -252,7 +770,7 @@
 
         document.getElementById('current-page-title').textContent = ADMIN_PAGE_TITLES[page] || 'MyBuddy Admin';
         const historyButton = document.getElementById('history-btn');
-        historyButton.classList.toggle('hidden', !['bookings', 'referrals', 'reports', 'buddycoins'].includes(page));
+        historyButton.classList.toggle('hidden', !['bookings', 'referrals', 'reports'].includes(page));
         document.getElementById('admin-sidebar').classList.remove('open');
         // Preserve the selected Admin section across browser refreshes.
         try { localStorage.setItem('mybuddy_admin_last_page', page); } catch (e) {}
@@ -261,8 +779,15 @@
         }
         if (page === 'audit') loadMemberAccountAudit();
         if (page === 'notifications') loadNotificationMonitoring();
+        else nbClear();
         if (page === 'trust') loadIncidentReports();
+        if (page === 'disconnect-history') loadDisconnectHistory();
+        else clearDisconnectHistory();
+        if (page === 'alpha-history') loadAlphaHistory();
+        else clearAlphaHistory();
         if (page === 'members') loadMembers();
+        if (page === 'buddycoins') loadMeetupRewards();
+        else clearGroupRewards();
     }
 
     function toggleAdminSidebar() {
@@ -287,6 +812,10 @@
                 throw new Error('This account does not have an authorised MyBuddy Admin role.');
             }
             setAdminWorkspace(data.user, role);
+            if (window.location.hash === '#disconnect-history') showAdminPage('disconnect-history');
+            if (window.location.hash === '#alpha-history') showAdminPage('alpha-history');
+            if (window.location.hash === '#buddycoins') showAdminPage('buddycoins');
+            if (window.location.hash === '#notifications') showAdminPage('notifications');
         } catch (err) {
             message.textContent = err.message || 'Unable to sign in.';
         } finally {
@@ -296,6 +825,10 @@
     }
 
     async function adminLogout() {
+        clearDisconnectHistory();
+        clearAlphaHistory();
+        clearGroupRewards();
+        nbClear();
         currentUser = null;
         currentRole = null;
         await supabaseClient.auth.signOut();
@@ -325,7 +858,7 @@
                 return;
             }
             setAdminWorkspace(session.user, role);
-            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust'];
+            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust','disconnect-history','alpha-history'];
             let requestedPage = (window.location.hash || '').replace('#', '');
             if (!allowedPages.includes(requestedPage)) {
                 try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
@@ -357,7 +890,7 @@
 
     function loadAllData() {
         loadReferrals();
-        loadMeetupRewards();
+        if (groupRewardsVisible()) loadMeetupRewards();
         loadReports();
         loadBookings();
         loadMembers();
@@ -371,47 +904,62 @@
         })[char]);
     }
 
-    async function loadNotificationMonitoring() {
-        const container = document.getElementById('notification-monitoring-container');
-        if (!container) return;
-        if (!currentRole || !['admin','super_admin'].includes(currentRole)) {
-            container.innerHTML = '<p style="color:#DC2626;">Authorised Admin access is required.</p>';
-            return;
-        }
-        container.innerHTML = '<p class="loading-text">Loading notification delivery history...</p>';
-        const status = document.getElementById('notification-status-filter')?.value || null;
-        const channel = document.getElementById('notification-channel-filter')?.value || null;
-        const { data: rows, error } = await supabaseClient.rpc('admin_list_notification_monitoring', {
-            p_limit: 200, p_status: status, p_channel: channel
-        });
-        if (error) {
-            console.error('admin_list_notification_monitoring error:', error);
-            container.innerHTML = '<p style="color:#DC2626;">Unable to load notification history: ' + escapeAdminText(error.message) + '</p>';
-            return;
-        }
-        if (!rows || rows.length === 0) {
-            container.innerHTML = '<p class="loading-text">No notification delivery records match these filters yet.</p>';
-            return;
-        }
-        const fmt = value => value ? new Date(value).toLocaleString('en-SG', { timeZone: 'Asia/Singapore' }) : '—';
-        container.innerHTML = '<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:980px;font-size:12px;">' +
-          '<thead><tr style="text-align:left;background:#f6f8f6;"><th style="padding:11px;">Updated</th><th style="padding:11px;">Event</th><th style="padding:11px;">Recipient</th><th style="padding:11px;">Channel</th><th style="padding:11px;">Status</th><th style="padding:11px;">Attempts</th><th style="padding:11px;">Provider reference</th><th style="padding:11px;">Last error / next retry</th></tr></thead><tbody>' +
-          rows.map(row => {
-            const statusLabel = String(row.delivery_status || 'unknown').replaceAll('_',' ');
-            const statusColor = row.delivery_status === 'failed' ? '#b42318' : row.delivery_status === 'delivered' ? '#067647' : row.delivery_status === 'accepted' ? '#175cd3' : '#667085';
-            const retry = row.next_attempt_at && ['pending','failed'].includes(row.delivery_status) ? '<div style="margin-top:4px;color:#667085;">Next attempt: ' + escapeAdminText(fmt(row.next_attempt_at)) + '</div>' : '';
-            return '<tr style="border-top:1px solid #e6ece8;">' +
-              '<td style="padding:11px;white-space:nowrap;">' + escapeAdminText(fmt(row.updated_at)) + '</td>' +
-              '<td style="padding:11px;">' + escapeAdminText(row.event_key) + '</td>' +
-              '<td style="padding:11px;">' + escapeAdminText(row.recipient_name) + '</td>' +
-              '<td style="padding:11px;">' + escapeAdminText(row.channel) + '</td>' +
-              '<td style="padding:11px;color:' + statusColor + ';font-weight:700;text-transform:capitalize;">' + escapeAdminText(statusLabel) + '</td>' +
-              '<td style="padding:11px;white-space:nowrap;">' + escapeAdminText(row.attempts) + ' / ' + escapeAdminText(row.max_attempts) + '</td>' +
-              '<td style="padding:11px;max-width:180px;overflow-wrap:anywhere;">' + escapeAdminText(row.provider_message_id || row.provider_status || '—') + '</td>' +
-              '<td style="padding:11px;min-width:200px;">' + escapeAdminText(row.last_error || '—') + retry + '</td></tr>';
-          }).join('') +
-          '</tbody></table></div><p style="margin-top:10px;color:#718078;font-size:11px;">Showing ' + rows.length + ' most recent matching delivery records.</p>';
+    let nbGeneration=0, nbReviewGeneration=0, nbRows=new Map();
+    const nbUUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const nbEsc=escapeAdminText;
+    function nbVisible(){return !!currentUser&&['admin','super_admin'].includes(currentRole)&&document.getElementById('page-notifications').classList.contains('active');}
+    function nbClear(){nbGeneration++;nbReviewGeneration++;nbRows.clear();document.getElementById("notification-receipt-review").replaceChildren();document.getElementById('notification-monitoring-container').replaceChildren();document.getElementById('notification-count').textContent='';}
+    function nbStatus(status){return ({pending:'Pending retry / queued',processing:'Processing',accepted:'Accepted by provider',delivered:'Delivered / stored',failed:'Failed · Admin review',skipped:'Skipped'})[status]||'Unknown';}
+    function nbTone(status){return status==='delivered'?'ok':status==='accepted'?'provider':status==='failed'?'bad':status==='pending'||status==='processing'?'warn':'';}
+    function nbDate(value){return value?alphaHistoryDate(value)+' SGT':'—';}
+    function nbReferenceButton(ref){return nbUUID.test(ref)?`<button class="top-btn nb-link" data-nb-ref="${nbEsc(ref)}" type="button">View notifications</button>`:'';}
+    function openNotificationReference(ref){if(!nbUUID.test(ref)||!currentUser)return;document.getElementById('notification-reference-filter').value=ref;document.getElementById('notification-status-filter').value='';document.getElementById('notification-channel-filter').value='';showAdminPage('notifications');}
+    function nbReceiptLabel(type){return ({'email.sent':'Sent','email.delivered':'Delivered to receiving mail server','email.delivery_delayed':'Delivery delayed','email.bounced':'Bounced','email.failed':'Failed','email.suppressed':'Suppressed','email.complained':'Complaint','sent':'Sent','delivered':'Delivered','read':'Read receipt / delivered','failed':'Failed'})[type]||type||'—';}
+    function nbReceiptCard(r){return `<div class="nb-attempt"><strong>${nbEsc(r.provider==='resend'?'Resend':'WhatsApp')} · ${nbEsc(nbReceiptLabel(r.event_type))}</strong><p>Provider event: ${nbEsc(nbDate(r.occurred_at))} · Received: ${nbEsc(nbDate(r.received_at))}</p><p>Reference: ${nbEsc(r.provider_message_id||'—')}</p><p>Reconciliation: ${nbEsc(({applied:'Applied',history_only:'History only (no status regression)',conflicting_terminal:'Conflicting terminal receipt · review',complaint:'Complaint · review',unmatched:'Unmatched · review'})[r.disposition]||r.disposition||'—')}${r.linked_at?' · Linked '+nbEsc(nbDate(r.linked_at)):''}</p>${r.failure_code?`<p class="group-reward-note">Provider code: ${nbEsc(r.failure_code)}</p>`:''}${r.delivery_hint&&!r.delivery_id?`<p>Delivery hint: ${nbEsc(r.delivery_hint)}</p>`:''}</div>`;}
+    function nbCard(row){
+        const provider=row.channel==='email'?'Resend':row.channel==='whatsapp'?'WhatsApp Cloud API':'MyBuddy in-app';
+        const labels=[['Job ID',row.job_id],['Delivery ID',row.delivery_id],['Recipient ID',row.recipient_user_id],['Meetup ID',row.meetup_id],['Handover ID',row.handover_id],['Reward review ID',row.review_event_id],['Legacy request ID',row.request_id]];
+        const reference=labels.filter(([,v])=>v).map(([k,v])=>`<div><span>${k}</span><strong>${nbEsc(v)}</strong></div>`).join('');
+        return `<article class="nb-card" data-nb-delivery="${nbEsc(row.delivery_id)}"><div class="nb-card-head"><div><h3>${nbEsc(row.event_key)}</h3><p>${nbEsc(row.recipient_name||'Member')} · ${nbEsc(provider)} · ${nbEsc(nbDate(row.updated_at))}</p></div><span class="group-pill ${nbTone(row.delivery_status)}">${row.delivery_status==='delivered'?(row.channel==='in_app'?'Stored in-app':'Delivery confirmed'):nbStatus(row.delivery_status)}</span></div><div class="nb-metrics"><div><span>Attempts</span><strong>${nbEsc(row.attempts)} / ${nbEsc(row.max_attempts)}</strong></div><div><span>Job status</span><strong>${nbEsc(row.job_status||'Unknown')}</strong></div><div><span>Provider status</span><strong>${nbEsc(({accepted_by_provider:'Accepted by provider',stored:'Stored',unknown_provider_outcome:'Outcome unconfirmed',configuration_missing:'Configuration missing'})[row.provider_status]||nbReceiptLabel(row.provider_status)||'Not yet recorded')}</strong></div></div>${row.provider_message_id?`<p class="nb-ref"><strong>Provider reference:</strong> ${nbEsc(row.provider_message_id)}</p>`:''}${row.last_error?`<p class="group-reward-note">${nbEsc(row.last_error)}</p>`:''}${row.delivery_status==='pending'&&row.next_attempt_at?`<p class="nb-ref">Next eligible attempt: ${nbEsc(nbDate(row.next_attempt_at))}</p>`:''}${row.delivery_status==='accepted'?'<p class="nb-ref">Provider accepted the request. Final recipient delivery has not been confirmed.</p>':''}<details class="nb-details"><summary>References &amp; delivery history</summary><div class="nb-refs">${reference}</div><button type="button" class="top-btn nb-attempt-btn" data-nb-attempt="${nbEsc(row.delivery_id)}">Load attempt history</button><div class="nb-attempts" role="status" aria-live="polite"></div>${row.channel!=='in_app'?`<button type="button" class="top-btn nb-receipt-btn" data-nb-receipt="${nbEsc(row.delivery_id)}">Load verified receipts</button><div class="nb-receipts" role="status" aria-live="polite"></div>`:''}</details></article>`;
     }
+    async function loadNotificationMonitoring(){
+        if(!nbVisible())return;const generation=++nbGeneration,user=currentUser.id;nbReviewGeneration++;document.getElementById('notification-receipt-review').replaceChildren();const c=document.getElementById('notification-monitoring-container'),count=document.getElementById('notification-count');nbRows.clear();
+        const valid=()=>nbVisible()&&currentUser.id===user&&generation===nbGeneration;
+        const ref=document.getElementById('notification-reference-filter').value.trim();if(ref&&!nbUUID.test(ref)){c.replaceChildren();count.textContent='Enter a complete reference UUID, or clear the field.';return;}
+        c.textContent='Loading notification delivery history…';count.textContent='';
+        try{const {data,error}=await supabaseClient.rpc('admin_list_notification_monitoring_v2',{p_limit:200,p_status:document.getElementById('notification-status-filter').value||null,p_channel:document.getElementById('notification-channel-filter').value||null,p_reference:ref||null});if(!valid())return;if(error)throw error;if(!Array.isArray(data))throw Error('Unexpected server response');for(const row of data){if(nbUUID.test(row.delivery_id))nbRows.set(row.delivery_id,row);}
+        count.textContent=`${nbRows.size} delivery records shown · latest 200 matching records`;
+        c.innerHTML=nbRows.size?[...nbRows.values()].map(nbCard).join(''):'<p class="loading-text">No notification delivery records match these filters.</p>';
+        }catch(error){if(valid()){c.replaceChildren();count.textContent='Unable to load notification history. '+(error.message||'Check the development migration and permissions.');}}
+    }
+    document.getElementById('notification-monitoring-container').addEventListener('click',async event=>{
+        const button=event.target.closest('button[data-nb-attempt]');if(!button||button.disabled||!nbVisible())return;const row=nbRows.get(button.dataset.nbAttempt);if(!row)return;
+        const generation=nbGeneration,user=currentUser.id,c=button.closest('details').querySelector('.nb-attempts');const valid=()=>nbVisible()&&currentUser.id===user&&generation===nbGeneration&&c.isConnected;
+        button.disabled=true;c.textContent='Loading attempts…';
+        try{const {data,error}=await supabaseClient.rpc('admin_list_notification_attempt_history',{p_delivery_id:row.delivery_id,p_limit:200});if(!valid())return;if(error)throw error;if(!Array.isArray(data))throw Error('Unexpected server response');
+          c.innerHTML=data.length?data.map(a=>`<div class="nb-attempt"><strong>Attempt ${nbEsc(a.attempt_number)} · ${nbEsc(a.outcome)}</strong><p>${nbEsc(nbDate(a.started_at))} → ${nbEsc(nbDate(a.completed_at))}</p><p>${nbEsc(a.provider_status||'No provider status')}${a.provider_message_id?' · '+nbEsc(a.provider_message_id):''}</p>${a.error_message?`<p class="group-reward-note">${nbEsc(a.error_message)}</p>`:''}</div>`).join(''):'<p class="loading-text">No completed attempt has been recorded yet.</p>';
+          button.textContent='Refresh attempt history';
+        }catch(error){if(valid())c.textContent='Unable to load attempt history: '+(error.message||'Check your connection.');}finally{if(valid())button.disabled=false;}
+    });
+    document.getElementById('notification-monitoring-container').addEventListener('click',async event=>{
+        const button=event.target.closest('button[data-nb-receipt]');if(!button||button.disabled||!nbVisible())return;const row=nbRows.get(button.dataset.nbReceipt);if(!row||row.channel==='in_app')return;
+        const generation=nbGeneration,user=currentUser.id,c=button.closest('details').querySelector('.nb-receipts');const valid=()=>nbVisible()&&currentUser.id===user&&generation===nbGeneration&&c.isConnected;
+        button.disabled=true;c.textContent='Loading verified receipts…';
+        try{const {data,error}=await supabaseClient.rpc('admin_list_notification_provider_receipts',{p_delivery_id:row.delivery_id,p_unmatched_only:false,p_limit:200});if(!valid())return;if(error)throw error;if(!Array.isArray(data))throw Error('Unexpected server response');
+          c.innerHTML=data.length?'<p class="nb-ref">Verified callback history. Refresh deliveries for the latest channel status.</p>'+data.map(nbReceiptCard).join(''):'<p class="loading-text">No verified provider receipt recorded yet.</p>';button.textContent='Refresh verified receipts';
+        }catch(error){if(valid())c.textContent='Unable to load receipts: '+(error.message||'Check migration and permissions.');}finally{if(valid())button.disabled=false;}
+    });
+    document.querySelector('.nb-receipt-review').addEventListener('click',async event=>{
+        const button=event.target.closest('button[data-nb-review]');if(!button||!nbVisible())return;
+        const view=button.dataset.nbReview,generation=++nbReviewGeneration,user=currentUser.id,c=document.getElementById('notification-receipt-review');
+        const valid=()=>nbVisible()&&currentUser.id===user&&generation===nbReviewGeneration;
+        c.textContent='Loading receipt review…';
+        try{const {data,error}=view==='unmatched'?await supabaseClient.rpc('admin_list_notification_provider_receipts',{p_delivery_id:null,p_unmatched_only:true,p_limit:200}):await supabaseClient.rpc('admin_list_notification_receipt_overdue',{p_limit:200});if(!valid())return;if(error)throw error;if(!Array.isArray(data))throw Error('Unexpected server response');
+          c.innerHTML=data.length?'<p class="nb-ref">Latest '+data.length+' records (up to 200).</p>'+data.map(r=>view==='unmatched'?nbReceiptCard(r):`<div class="nb-attempt"><strong>${nbEsc(r.channel==='email'?'Resend':'WhatsApp')} · Awaiting receipt</strong><p>Accepted: ${nbEsc(nbDate(r.accepted_at))}</p><p>Provider reference: ${nbEsc(r.provider_message_id||'—')}</p>${nbReferenceButton(r.delivery_id)}</div>`).join(''):'<p class="loading-text">No '+(view==='unmatched'?'unmatched':'overdue')+' receipts to review.</p>';
+        }catch(error){if(valid())c.textContent='Unable to load receipt review: '+(error.message||'Check migration and permissions.');}
+    });
+    document.getElementById('notification-receipt-review').addEventListener('click',event=>{const button=event.target.closest('button[data-nb-ref]');if(button)openNotificationReference(button.dataset.nbRef);});
+    document.getElementById('page-buddycoins').addEventListener('click',event=>{const b=event.target.closest('button[data-nb-ref]');if(b)openNotificationReference(b.dataset.nbRef);});
 
     async function loadMemberAccountAudit() {
         const container = document.getElementById('member-account-audit-container');
@@ -768,77 +1316,75 @@ const { data: members, error } = await supabaseClient
     // =====================================================================
     //  REFERRALS
     // =====================================================================
-    async function loadMeetupRewards() {
-        const container = document.getElementById('meetup-rewards-container');
-        if (!container) return;
-        container.innerHTML = '<p class="loading-text">Loading meetup approvals...</p>';
-
-        try {
-            const rpcPromise = supabaseClient.rpc('admin_list_meetup_rewards');
-            const timeoutPromise = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error('The Supabase request took longer than 12 seconds. Please check the database function and connection.')), 12000)
-            );
-            const { data: meetups, error } = await Promise.race([rpcPromise, timeoutPromise]);
-
-            if (error) {
-                console.error('admin_list_meetup_rewards error:', error);
-                container.innerHTML = '<p style="color:#DC2626;">Unable to load meetup approvals: ' + error.message + '</p>';
-                return;
+    let rewardGeneration=0, rewardRows=new Map(), legacyRewardRows=new Map(), rewardBusy=false;
+    const rewardUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const rEsc=escapeAdminText;
+    function groupRewardsVisible(){return !!currentUser && ['admin','super_admin'].includes(currentRole) && document.getElementById('page-buddycoins').classList.contains('active');}
+    function rewardMessage(message,error=false){const el=document.getElementById('group-reward-message');el.textContent=message;el.classList.toggle('error',error);}
+    function clearGroupRewards(){rewardGeneration++;rewardRows.clear();legacyRewardRows.clear();document.getElementById('group-rewards-container').replaceChildren();document.getElementById('meetup-rewards-container').replaceChildren();document.getElementById('legacy-reward-section').hidden=true;rewardMessage('');}
+    function rewardDate(value){return value?alphaHistoryDate(value):'Not recorded';}
+    function rewardMetric(value,suffix){return value==null||!Number.isFinite(Number(value))?'—':`${Number(value).toFixed(1)}${suffix}`;}
+    function groupRewardCard(m,history){
+        const id=m.meetup_id;const closed=m.meetup_status!=='open';const rejected=m.meetup_status==='reward_rejected';
+        const events=Array.isArray(m.events)?m.events:[];const decision=events.find(e=>['approved','rejected'].includes(e.action));
+        const actual=decision?.reward_outcomes||[];const existing=m.awarded_rewards||[];
+        const status=closed?(rejected?'Reward rejected':'Approved'):m.flagged?'Flagged':m.can_approve?'Pending Admin approval':'Review required';
+        const tone=closed?(rejected?'bad':'ok'):m.can_approve&&!m.flagged?'ok':'warn';
+        const people=(m.participants||[]).map(p=>{
+            const paid=actual.find(a=>a.user_id===p.user_id)||existing.find(a=>a.user_id===p.user_id);
+            const amount=closed?(rejected?0:paid?.amount??null):p.preview_reward;
+            const cap=closed?paid?.outcome==='monthly_limit_reached':p.monthly_count>=5;
+            const label=!closed&&!m.can_approve?'On hold':amount==null?'Not recorded':`${Number(amount)} coins`;
+            return `<div class="group-person"><div><strong>${rEsc(p.full_name||'MyBuddy member')}</strong> · ${rEsc(p.participant_role==='alpha'?'Alpha':'Seeker')}<p class="group-meta">${rEsc(p.user_id)}</p><p class="group-meta">GPS: ${rEsc(rewardDate(p.confirmed_at))}</p></div><span>${closed?(cap?'Monthly limit reached':rejected?'Rejected':'Recorded outcome'):`${rEsc(p.monthly_count)}/5 this month${cap?' · Limit reached':''}`}${p.account_status&&p.account_status!=='active'?` · ${rEsc(p.account_status)}`:''}</span><strong>${rEsc(label)}</strong></div>`;
+        }).join('');
+        const total=closed?(rejected?0:decision?.total_reward??(existing.length?existing.reduce((sum,a)=>sum+Number(a.amount),0):null)):m.preview_total;
+        const review=events.map(e=>`<p><strong>${rEsc(e.action)}</strong> · ${rEsc(rewardDate(e.created_at))}<br>${rEsc(e.reason)}<br><span class="group-meta">Admin: ${rEsc(e.actor_user_id)}</span></p>`).join('');
+        const actions=!history&&!closed?`<div class="group-card-actions"><span class="group-total">${total==null?'Reward on hold':`Estimated total: ${rEsc(total)} Buddycoins`}</span>${currentRole==='super_admin'?`<button class="btn-approve" data-reward-action="approve" data-reward-id="${rEsc(id)}" ${!m.can_approve||rewardBusy?'disabled':''}>Approve &amp; award</button>`:''}${!events.some(e=>e.action==='flagged')?`<button class="btn-reject" data-reward-action="flagged" data-reward-id="${rEsc(id)}" ${m.already_rewarded||rewardBusy?'disabled':''}>Flag for review</button>`:''}${currentRole==='super_admin'?`<button class="btn-reject" data-reward-action="rejected" data-reward-id="${rEsc(id)}" ${m.already_rewarded||rewardBusy?'disabled':''}>Reject reward</button>`:''}</div>`:`<p class="group-total">${total==null?'Total not recorded':`Total awarded: ${rEsc(total)} Buddycoins`}</p>`;
+        return `<article class="group-card"><div class="group-card-head"><div><h3>Click &amp; Connect meetup</h3><p class="group-meta">${rEsc(id)}</p><p class="group-meta">Verified: ${rEsc(rewardDate(m.verified_at))} (SGT)</p></div><span class="group-pill ${tone}">${status}</span></div><div class="group-evidence"><div class="group-metric"><strong>${rEsc(m.confirmed_count)}/${rEsc(m.participant_count)}</strong><span>GPS confirmations</span></div><div class="group-metric"><strong>${rEsc(rewardMetric(m.maximum_pairwise_distance_m,' m'))}</strong><span>Max distance · limit 200 m</span></div><div class="group-metric"><strong>${rEsc(rewardMetric(m.confirmation_window_minutes,' min'))}</strong><span>Window · limit 30 min</span></div></div>${!closed&&m.blocked_reason?`<p class="group-reward-note">${rEsc(m.blocked_reason)}</p>`:''}${m.legacy_review?'<p class="group-reward-note">Linked legacy request: use this group review only.</p>':''}<div class="group-roster">${people||'<p class="group-meta">No roster recorded.</p>'}</div>${review?`<details class="group-events"><summary>Review history (${events.length})</summary>${review}</details>`:''}${actions}<div class="nb-card-footer">${nbReferenceButton(id)}</div></article>`;
+    }
+    function renderGroupRewards(){const c=document.getElementById('group-rewards-container');const history=document.getElementById('group-reward-view').value==='history';c.innerHTML=rewardRows.size?[...rewardRows.values()].map(m=>groupRewardCard(m,history)).join(''):`<p class="loading-text">${history?'No recorded group approvals or rejections.':'No group meetups awaiting review.'}</p>`;}
+    async function loadMeetupRewards(options={}){
+        if(!groupRewardsVisible()||rewardBusy&&!options.afterAction)return;
+        const stamp=++rewardGeneration;const user=currentUser.id;const view=document.getElementById('group-reward-view').value;const id=document.getElementById('group-reward-id').value.trim();
+        const c=document.getElementById('group-rewards-container');const legacy=document.getElementById('legacy-reward-section');legacy.hidden=true;legacyRewardRows.clear();rewardRows.clear();
+        const valid=()=>stamp===rewardGeneration&&groupRewardsVisible()&&currentUser.id===user;
+        if(id&&!rewardUuid.test(id)){c.replaceChildren();rewardMessage('Enter a complete meetup UUID or clear the field.',true);return;}
+        c.textContent='Loading group meetup reviews…';if(!options.keepMessage)rewardMessage('');
+        try{
+            const {data,error}=await supabaseClient.rpc('admin_list_click_connect_group_rewards',{p_view:view,p_meetup_id:id||null,p_limit:Number(document.getElementById('group-reward-limit').value)});
+            if(!valid())return;
+            if(error)throw error;
+            if(!Array.isArray(data))throw Error('The server returned an unexpected response.');
+            for(const m of data){if(rewardUuid.test(m.meetup_id))rewardRows.set(m.meetup_id,m);}
+            renderGroupRewards();if(!options.keepMessage)rewardMessage(`${rewardRows.size} ${view==='history'?'history entries':'group meetups'} shown${currentRole==='admin'?' · Super Admin approves and rejects':''}.`);
+            if(view==='pending'&&!id){
+                const result=await supabaseClient.rpc('admin_list_meetup_rewards');if(!valid())return;
+                if(result.error){legacy.hidden=false;document.getElementById('meetup-rewards-container').textContent='Unable to load unlinked legacy requests.';return;}
+                for(const m of result.data||[]){if(rewardUuid.test(m.request_id))legacyRewardRows.set(m.request_id,m);}
+                legacy.hidden=legacyRewardRows.size===0;
+                document.getElementById('meetup-rewards-container').innerHTML=[...legacyRewardRows.values()].map(m=>`<article class="group-card"><h3>Legacy pair request</h3><p class="group-meta">${rEsc(m.request_id)} · ${rEsc(m.status)}</p><p>Host ${rEsc(m.receiver_id)} · Seeker ${rEsc(m.sender_id)}</p><div class="group-card-actions">${currentRole==='super_admin'?`<button class="btn-approve" data-legacy-action="approve" data-reward-id="${rEsc(m.request_id)}">Approve</button>`:''}<button class="btn-reject" data-legacy-action="flagged" data-reward-id="${rEsc(m.request_id)}">Flag</button>${currentRole==='super_admin'?`<button class="btn-reject" data-legacy-action="rejected" data-reward-id="${rEsc(m.request_id)}">Reject</button>`:''}</div></article>`).join('');
             }
-            if (!meetups || meetups.length === 0) {
-                container.innerHTML = '<p class="loading-text">No meetups are awaiting approval.</p>';
-                return;
-            }
-
-            container.innerHTML = meetups.map(function(meetup) {
-                const requestId = meetup.id || meetup.request_id;
-                const status = String(meetup.status || 'pending_approval').replace(/_/g,' ').toUpperCase();
-                const date = meetup.created_at ? new Date(meetup.created_at).toLocaleString() : 'Date unavailable';
-                const host = meetup.receiver_id || 'Unknown';
-                const seeker = meetup.sender_id || 'Unknown';
-                return '<div class="report-card" style="margin-bottom:12px;"><div class="report-header" style="align-items:flex-start;gap:16px;flex-wrap:wrap;"><div style="min-width:260px;flex:1;">' +
-                    '<h3 style="margin:0 0 8px;font-size:16px;">Click &amp; Connect Meetup</h3>' +
-                    '<p style="margin:3px 0;font-size:12px;color:#64748B;">Date: ' + date + '</p>' +
-                    '<p style="margin:6px 0;font-size:13px;"><strong>Host:</strong> ' + String(host).slice(0,8) + '… — <strong>100 Buddycoins</strong></p>' +
-                    '<p style="margin:6px 0;font-size:13px;"><strong>Seeker:</strong> ' + String(seeker).slice(0,8) + '… — <strong>50 Buddycoins</strong></p>' +
-                    '<span class="badge">' + status + '</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                    '<button class="btn-approve" style="padding:8px 12px;font-size:12px;flex:none;" onclick="approveMeetup(\'' + requestId + '\')">✅ Approve &amp; Award 150 🪙</button>' +
-                    '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="flagMeetup(\'' + requestId + '\')">⚑ Flag</button>' +
-                    '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="rejectMeetup(\'' + requestId + '\')">❌ Reject</button></div></div></div>';
-            }).join('');
-        } catch (err) {
-            console.error('Meetup approvals loader failed:', err);
-            container.innerHTML = '<p style="color:#DC2626;">Meetup approvals could not load: ' + (err && err.message ? err.message : String(err)) + '</p>';
-        }
+        }catch(error){if(valid()){c.replaceChildren();rewardMessage(`Unable to load meetup reviews: ${error.message||'Check the development migration and permissions.'}`,true);}}
     }
-
-    async function approveMeetup(requestId) {
-        if (!confirm('Approve this meetup? The host receives 100 Buddycoins and the seeker receives 50 Buddycoins.')) return;
-        const { data, error } = await supabaseClient.rpc('admin_approve_meetup', { p_request_id: requestId });
-        if (error) return alert('Meetup approval failed: ' + error.message);
-        if (!data || data.success !== true) return alert('Meetup was not approved: ' + (data && data.message ? data.message : 'The server did not confirm approval.'));
-        alert('Meetup approved! 100 Buddycoins awarded to the host and 50 to the seeker.');
-        await loadMeetupRewards();
-    }
-
-    async function flagMeetup(requestId) {
-        const reason = prompt('Why are you flagging this meetup for review?');
-        if (!reason || !reason.trim()) return;
-        const { data, error } = await supabaseClient.rpc('admin_flag_meetup', { p_request_id: requestId, p_reason: reason.trim() });
-        if (error) return alert('Could not flag meetup: ' + error.message);
-        if (data && data.success === false) return alert(data.message || 'Meetup was not flagged.');
-        alert('Meetup flagged for review.'); await loadMeetupRewards();
-    }
-
-    async function rejectMeetup(requestId) {
-        const reason = prompt('Please enter the reason for rejecting this meetup:');
-        if (!reason || !reason.trim()) return;
-        if (!confirm('Reject this meetup and do not award either participant?')) return;
-        const { data, error } = await supabaseClient.rpc('admin_reject_meetup', { p_request_id: requestId, p_reason: reason.trim() });
-        if (error) return alert('Meetup rejection failed: ' + error.message);
-        if (data && data.success === false) return alert(data.message || 'Meetup was not rejected.');
-        alert('Meetup rejected. No Buddycoins were awarded.'); await loadMeetupRewards();
-    }
+    document.getElementById('page-buddycoins').addEventListener('click',async event=>{
+        const b=event.target.closest('button[data-reward-action],button[data-legacy-action]');if(!b||rewardBusy||!groupRewardsVisible())return;
+        const legacy=!!b.dataset.legacyAction;const action=b.dataset.rewardAction||b.dataset.legacyAction;const id=b.dataset.rewardId;const m=(legacy?legacyRewardRows:rewardRows).get(id);
+        if(!m||!['approve','flagged','rejected'].includes(action)||(['approve','rejected'].includes(action)&&currentRole!=='super_admin'))return;
+        let reason;
+        if(action==='approve'){
+            if(!legacy&&!m.can_approve)return;
+            if(!confirm(legacy?'Approve this historical pair request? The database will verify eligibility.':`Approve this group meetup? Estimated award: ${m.preview_total} Buddycoins. Monthly limits are checked again by the server.`))return;
+        }else{reason=prompt(action==='flagged'?'Reason for flagging this reward:':'Reason for rejecting this reward (no Buddycoins will be awarded):');if(reason==null||!reason.trim())return;reason=reason.trim();if(reason.length>500){rewardMessage('Reason must be 1–500 characters.',true);return;}if(action==='rejected'&&!confirm('Confirm rejection? No Buddycoins will be awarded.'))return;}
+        rewardBusy=true;const user=currentUser.id;const stamp=rewardGeneration;document.querySelectorAll('#page-buddycoins button').forEach(x=>x.disabled=true);rewardMessage('Submitting review…');
+        const visible=()=>groupRewardsVisible()&&currentUser.id===user&&stamp===rewardGeneration;
+        try{
+            const name=legacy?({approve:'admin_approve_meetup',flagged:'admin_flag_meetup',rejected:'admin_reject_meetup'}[action]):action==='approve'?'admin_approve_click_connect_meetup':'admin_review_click_connect_group_reward';
+            const params=legacy?{p_request_id:id,...(reason?{p_reason:reason}:{})}:{p_meetup_id:id,...(reason?{p_action:action,p_reason:reason}:{})};
+            const {data,error}=await supabaseClient.rpc(name,params);if(error)throw error;if(!data||data.success!==true)throw Error(data?.message||'Server did not confirm the review.');
+            if(visible()){rewardMessage(action==='approve'?(Number.isFinite(Number(data.total_reward))&&data.total_reward!=null?`Approved. ${data.total_reward} Buddycoins awarded${data.capped_participants?`; ${data.capped_participants} participant(s) reached their monthly limit`:''}.`:'Approval recorded; see reward history.'):data.message||'Review recorded.');}
+        }catch(error){if(visible())rewardMessage(`Review not confirmed: ${error.message||'Refresh before retrying.'}`,true);}
+        finally{rewardBusy=false;document.getElementById('group-reward-refresh').disabled=false;if(groupRewardsVisible()&&currentUser.id===user)await loadMeetupRewards({afterAction:true,keepMessage:visible()});}
+    });
 
     async function loadReferrals() {
         const container = document.getElementById('referrals-container');
