@@ -346,9 +346,9 @@
 
     <!-- CONNECTION PREFERENCES PANEL -->
     <div id="connection-preferences-panel" style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:15px;margin-bottom:20px;display:none;">
-        <h3 style="margin:0 0 8px;color:#388E3C;font-size:15px;font-weight:800;">⚙️ Connection Preferences</h3>
-        <p style="margin:0 0 12px;color:#64748B;font-size:12px;">Manage members whose connection suggestions you have paused.</p>
-        <div id="connection-preferences-list"></div>
+        <h3 style="margin:0 0 8px;color:#388E3C;font-size:15px;font-weight:800;">Previously Disconnected</h3>
+        <p style="margin:0 0 12px;color:#64748B;font-size:12px;">Manage your disconnected members. Reconnecting does not automatically arrange a meetup.</p>
+        <div id="disconnected-members-list"></div><details><summary>Older paused suggestions</summary><div id="connection-preferences-list"></div></details>
     </div>
 
     <!-- MY REPORTS PANEL -->
@@ -1669,6 +1669,7 @@ function restoreLostModalAfterMapPick() {
       const prefsPanel = document.getElementById('connection-preferences-panel');
       const prefsList = document.getElementById('connection-preferences-list');
       if (!feedbackPanel || !feedbackList || !prefsPanel || !prefsList) return;
+      await loadDisconnectedMembers();
 
       const [{ data: completed, error: completedError }, { data: submitted, error: submittedError }, { data: paused, error: pausedError }] = await Promise.all([
           db.from('connect_requests').select('id,sender_id,receiver_id,completed_at')
@@ -1715,6 +1716,41 @@ function restoreLostModalAfterMapPick() {
       prefsPanel.style.display = 'block';
   }
 
+  async function loadDisconnectedMembers() {
+      const list = document.getElementById('disconnected-members-list');
+      if (!list || !currentUser) return;
+      list.textContent = 'Loading disconnected members…';
+      const { data, error } = await db.from('click_connect_disconnections')
+          .select('target_user_id,created_at').eq('actor_user_id',currentUser.id)
+          .order('created_at',{ascending:false});
+      if (error) { list.textContent = 'Unable to load disconnected members. Please try again.'; return; }
+      list.replaceChildren();
+      if (!data?.length) { list.textContent = 'No previously disconnected members.'; return; }
+      for (const item of data) {
+          const card = document.createElement('div');
+          card.style.cssText = 'background:white;border:1px solid #E2E8F0;border-radius:8px;padding:12px;margin-bottom:8px';
+          const name = document.createElement('strong');
+          name.textContent = 'Member ••••' + String(item.target_user_id).slice(-8);
+          card.append(name);
+          const actions = document.createElement('div');
+          actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+          const reconnect = document.createElement('button');
+          reconnect.type = 'button'; reconnect.textContent = 'Reconnect'; reconnect.style.width = 'auto';
+          reconnect.onclick = async () => {
+              if (!window.confirm('Reconnect with this member? Future matching remains subject to both members’ preferences.')) return;
+              reconnect.disabled = true;
+              const {data: result,error: err} = await db.rpc('reconnect_click_connect_member',{p_target_user_id:item.target_user_id});
+              if (err || !result?.success) { reconnect.disabled = false; showCustomAlert('Unable to reconnect','Please try again later.'); return; }
+              await loadDisconnectedMembers();
+              showCustomAlert('Preference updated',result.message);
+          };
+          const keep = document.createElement('button');
+          keep.type = 'button'; keep.textContent = 'Keep Disconnected'; keep.style.cssText = 'width:auto;background:white;color:#475569;border:1px solid #CBD5E1';
+          keep.onclick = () => showCustomAlert('Preference unchanged','This member remains disconnected.');
+          actions.append(reconnect,keep); card.append(actions); list.append(card);
+      }
+  }
+
   async function submitPrivateFeedback(requestId, otherMemberId, selectId) {
       const select = document.getElementById(selectId);
       const rating = Number(select && select.value);
@@ -1733,12 +1769,13 @@ function restoreLostModalAfterMapPick() {
           return;
       }
 
-      if (rating < 5 && window.confirm('Are you sure you want to pause future connection suggestions involving this member? You can change this anytime.')) {
-          const { error: prefError } = await db.from('connection_preferences').upsert({
-              owner_user_id: currentUser.id,
-              paused_member_id: otherMemberId
-          }, { onConflict: 'owner_user_id,paused_member_id', ignoreDuplicates: true });
-          if (prefError) console.error('Could not pause connection suggestions:', prefError);
+      if (rating < 5 && window.confirm('Would you like to Disconnect from this member? You can change this later.')) {
+          const {data: result,error: prefError} = await db.rpc('disconnect_click_connect_member',{p_target_user_id:otherMemberId});
+          if (prefError || !result?.success) {
+              showCustomAlert('Feedback saved','Your feedback was saved, but Disconnect could not be completed.');
+              await loadPrivateFeedbackAndPreferences();
+              return;
+          }
       }
       showCustomAlert('Thank you', 'Your feedback has been submitted privately.');
       await loadPrivateFeedbackAndPreferences();
