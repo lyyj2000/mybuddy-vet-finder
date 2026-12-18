@@ -191,7 +191,7 @@
               <option value="">All channels</option><option value="in_app">In-app</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option>
             </select>
           </div>
-          <div id="notification-monitoring-container" style="margin-top:18px;"><p class="loading-text">Notification delivery history will appear here.</p></div>
+          <div id="notification-admin-alerts-container" style="margin-top:18px;"></div><div id="notification-monitoring-container" style="margin-top:18px;"><p class="loading-text">Notification delivery history will appear here.</p></div>
         </div>
       </section>
     </div>
@@ -380,7 +380,38 @@
         })[char]);
     }
 
+    async function loadAdminNotificationFailureAlerts() {
+        const box=document.getElementById('notification-admin-alerts-container');
+        if(!box || !currentUser) return;
+        const {data,error}=await supabaseClient.from('notifications')
+          .select('id,message,created_at,is_read')
+          .eq('user_id',currentUser.id)
+          .ilike('message','%exhausted its retry attempts%')
+          .order('created_at',{ascending:false}).limit(30);
+        if(error){
+          box.innerHTML='<div class="report-card"><p style="color:#b42318;">Unable to load Admin delivery alerts: '+escapeAdminText(error.message)+'</p></div>';
+          return;
+        }
+        const alerts=data||[];
+        if(!alerts.length){box.innerHTML='';return;}
+        box.innerHTML='<div class="report-card" style="border-left:4px solid #b42318;"><div style="font-weight:800;margin-bottom:7px;">Notification delivery alerts</div>'+
+          alerts.map(a=>'<div style="padding:9px 0;border-top:1px solid #e6ece8;font-size:12px;">'+
+            '<div>'+escapeAdminText(a.message)+'</div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:6px;color:#718078;">'+
+            '<span>'+escapeAdminText(new Date(a.created_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'}))+'</span>'+
+            (a.is_read?'':'<button class="top-btn" onclick="markNotificationFailureAlertRead(\''+a.id+'\')">Mark read</button>')+
+            '</div></div>').join('')+'</div>';
+    }
+
+    async function markNotificationFailureAlertRead(id) {
+        if(!currentUser || !id) return;
+        const {error}=await supabaseClient.from('notifications').update({is_read:true})
+          .eq('id',id).eq('user_id',currentUser.id);
+        if(error){alert('Unable to mark alert as read: '+error.message);return;}
+        await loadAdminNotificationFailureAlerts();
+    }
+
     async function loadNotificationMonitoring() {
+        await loadAdminNotificationFailureAlerts();
         const container = document.getElementById('notification-monitoring-container');
         if (!container) return;
         if (!currentRole || !['admin','super_admin'].includes(currentRole)) {
