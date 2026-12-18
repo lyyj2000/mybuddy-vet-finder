@@ -30,6 +30,54 @@
 .member-drawer-note{margin-top:18px;padding:13px;border-radius:9px;background:#f3f7f4;color:#53665a;font-size:12px;line-height:1.55}
 @media(max-width:520px){.member-drawer{padding:20px}.member-detail-grid{grid-template-columns:1fr}}
 
+/* Read-only Click & Connect history */
+.disconnect-history-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.disconnect-history-head h2{margin:0 0 5px;font-size:17px}
+.disconnect-history-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.disconnect-history-controls{display:grid;grid-template-columns:minmax(190px,2fr) minmax(155px,1fr) minmax(115px,.7fr);gap:12px;margin:18px 0 12px}
+.disconnect-history-controls label{display:grid;gap:6px;align-content:start;font-size:12px;font-weight:700;color:#425148;min-width:0}
+.disconnect-history-controls input,.disconnect-history-controls select{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:500}
+.disconnect-history-controls :focus-visible,#disconnect-history-refresh:focus-visible,.disconnect-history-table summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.disconnect-history-controls :disabled,#disconnect-history-refresh:disabled{opacity:.6;cursor:not-allowed}
+#disconnect-history-refresh{background:var(--green);color:white;border:0;white-space:nowrap}
+.disconnect-history-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 12px;color:var(--muted);font-size:12px;min-height:18px}
+.disconnect-history-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.disconnect-history-table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:730px;font-size:12px}
+.disconnect-history-table th{text-align:left;font-size:11px;background:#f3f7f4;color:#52645a;padding:12px 10px;font-weight:700}
+.disconnect-history-table td{padding:12px 10px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;line-height:1.5}
+.disconnect-history-table time{font-variant-numeric:tabular-nums;font-weight:600}
+.disconnect-history-date,.disconnect-history-time{display:block}
+.disconnect-history-time{font-weight:400;color:var(--muted)}
+.disconnect-history-ref{font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.disconnect-history-sub{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.disconnect-history-action{display:inline-block;border-radius:6px;font-weight:700;padding:4px 7px;font-size:11px;line-height:1.4}
+.disconnect-history-action.is-disconnected{background:#fff0ef;color:#9b3831}
+.disconnect-history-action.is-reconnected{background:#eaf5ee;color:#165b39}
+.disconnect-history-action.is-kept{background:#fff4d8;color:#86600d}
+.disconnect-history-action.is-other{background:#f1f4f2;color:#425148}
+.disconnect-history-table summary{cursor:pointer;color:var(--green-dark);font-weight:700}
+.disconnect-history-table dl{margin:8px 0 0;display:grid;gap:4px}
+.disconnect-history-table dt{font-size:10px;font-weight:700;color:var(--muted)}
+.disconnect-history-table dd{margin:0 0 5px;font-size:11px;overflow-wrap:anywhere;user-select:text}
+.disconnect-history-empty{padding:20px 12px;background:#f6f8f6;border:1px dashed var(--line);border-radius:10px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+.disconnect-history-error{padding:14px;border:1px solid #f0d0cc;border-radius:8px;background:#fff6f5;color:#9b3831;font-size:13px;line-height:1.6}
+.disconnect-history-note{font-size:12px;line-height:1.6;color:var(--muted);margin:14px 0 0}
+@media(max-width:900px){.disconnect-history-controls{grid-template-columns:1fr 1fr}.disconnect-history-controls label:first-child{grid-column:1/-1}}
+@media(max-width:680px){
+  .disconnect-history-head{gap:10px}
+  .disconnect-history-table-wrap{overflow:visible;border:0}
+  .disconnect-history-table{min-width:0;display:block}
+  .disconnect-history-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .disconnect-history-table tbody{display:grid;gap:10px}
+  .disconnect-history-table tr{display:block;border:1px solid var(--line);border-radius:10px;background:white;overflow:hidden;padding:3px 10px}
+  .disconnect-history-table td{display:grid;grid-template-columns:minmax(85px,.9fr) minmax(0,1.5fr);align-items:start;gap:8px;padding:9px 2px;border-top:1px solid var(--line)}
+  .disconnect-history-table td:first-child{border-top:0}
+  .disconnect-history-table td::before{content:attr(data-label);font-weight:700;color:#52645a;font-size:11px}
+  .disconnect-history-table td>*{min-width:0}
+  .disconnect-history-controls{gap:9px}
+  .disconnect-history-controls input,.disconnect-history-controls select{font-size:13px}
+}
+@media(max-width:360px){.disconnect-history-controls{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -47,6 +95,7 @@
       <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
       <button class="nav-btn" data-page="notifications" onclick="showAdminPage('notifications',this)"><span class="nav-icon">✉</span>Notification Monitoring</button>
       <button class="nav-btn" data-page="trust" onclick="showAdminPage('trust',this)"><span class="nav-icon">🛡</span>Trust &amp; Safety</button>
+      <button class="nav-btn" data-page="disconnect-history" onclick="showAdminPage('disconnect-history',this)"><span class="nav-icon">◷</span>Disconnect History</button>
     </nav>
     <div class="nav-label">EXISTING OPERATIONS</div>
     <nav class="nav-list" aria-label="Existing operations">
@@ -147,6 +196,10 @@
 
       <section id="page-trust" class="module-panel">
         <div class="page-intro"><h1>Trust &amp; Safety</h1><p>Private member complaints and safety concerns. Reports are confidential and require human review.</p></div>
+        <div class="report-card disconnect-history-head">
+          <div><h2>Disconnect &amp; Reconnect History</h2><p>Review Click &amp; Connect matching restrictions and member decisions.</p></div>
+          <button class="top-btn" type="button" onclick="showAdminPage('disconnect-history')">View history</button>
+        </div>
         <div class="report-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <div><h2 style="margin:0 0 5px;font-size:17px;">Member incident reports</h2><p style="margin:0;color:#718078;font-size:12px;">Only authorised Admins can access these reports and private evidence.</p></div>
@@ -154,6 +207,40 @@
           </div>
           <div id="incident-alerts-container" style="margin-top:16px;"></div>
           <div id="incident-reports-container" style="margin-top:18px;"><p class="loading-text">Loading reports…</p></div>
+        </div>
+      </section>
+
+      <section id="page-disconnect-history" class="module-panel" aria-labelledby="disconnect-history-title">
+        <div class="page-intro">
+          <h1 id="disconnect-history-title">Disconnect &amp; Reconnect History</h1>
+          <p>Review Click &amp; Connect member decisions. Authorised Admin access only; records are read-only.</p>
+        </div>
+        <div class="report-card">
+          <div class="disconnect-history-head">
+            <div><h2>Member connection history</h2><p>Latest recorded Disconnect, Reconnect and Keep Disconnected events.</p></div>
+            <button class="top-btn" id="disconnect-history-refresh" type="button" onclick="loadDisconnectHistory()">Refresh history</button>
+          </div>
+          <div class="disconnect-history-controls">
+            <label for="disconnect-history-search">Search references
+              <input id="disconnect-history-search" type="search" placeholder="Member, meetup or event ID" autocomplete="off" oninput="renderDisconnectHistory()" disabled>
+            </label>
+            <label for="disconnect-history-action">Action
+              <select id="disconnect-history-action" onchange="renderDisconnectHistory()" disabled>
+                <option value="">All actions</option>
+                <option value="disconnected">Disconnect</option>
+                <option value="reconnected">Reconnect</option>
+                <option value="kept_disconnected">Keep Disconnected</option>
+              </select>
+            </label>
+            <label for="disconnect-history-limit">Recent events
+              <select id="disconnect-history-limit" onchange="loadDisconnectHistory()">
+                <option value="100">100</option><option value="200">200</option><option value="500">500</option>
+              </select>
+            </label>
+          </div>
+          <div class="disconnect-history-meta"><span id="disconnect-history-count" role="status" aria-live="polite">History not loaded.</span><span>Singapore time (SGT)</span></div>
+          <div id="disconnect-history-container" aria-busy="false"><p class="disconnect-history-empty">Select Refresh history to load records.</p></div>
+          <p class="disconnect-history-note">Search and action filters apply to the loaded recent events only. A Reconnect removes only the initiating member’s own restriction; another member’s restriction may still apply.</p>
         </div>
       </section>
 
@@ -212,6 +299,263 @@
     let showHistory = false;
     let memberRecords = [];
 
+    // Admin connection history — only the existing role-gated read RPC is used.
+    const disconnectHistoryState = { rows: [], loaded: false, limit: 100, generation: 0 };
+    const DISCONNECT_HISTORY_ACTIONS = Object.freeze({
+        disconnected: { label: 'Disconnect', css: 'is-disconnected' },
+        reconnected: { label: 'Reconnect', css: 'is-reconnected' },
+        kept_disconnected: { label: 'Keep Disconnected', css: 'is-kept' }
+    });
+    const disconnectDateFormat = new Intl.DateTimeFormat('en-SG', {
+        timeZone: 'Asia/Singapore', day: '2-digit', month: 'short', year: 'numeric'
+    });
+    const disconnectTimeFormat = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Singapore', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+
+    function disconnectHistoryAllowed() {
+        return Boolean(currentUser?.id && ['admin', 'super_admin'].includes(currentRole));
+    }
+
+    function disconnectHistoryNode(tag, className, value) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (value !== undefined && value !== null) node.textContent = String(value);
+        return node;
+    }
+
+    function disconnectHistoryControls(enabled, busy = false) {
+        document.getElementById('disconnect-history-search').disabled = !enabled;
+        document.getElementById('disconnect-history-action').disabled = !enabled;
+        document.getElementById('disconnect-history-limit').disabled = busy || !disconnectHistoryAllowed();
+        const refresh = document.getElementById('disconnect-history-refresh');
+        refresh.disabled = busy || !disconnectHistoryAllowed();
+        refresh.textContent = busy ? 'Loading…' : 'Refresh history';
+    }
+
+    function disconnectHistoryMessage(message, isError = false) {
+        const container = document.getElementById('disconnect-history-container');
+        const node = disconnectHistoryNode('p', isError ? 'disconnect-history-error' : 'disconnect-history-empty', message);
+        if (isError) node.setAttribute('role', 'alert');
+        container.replaceChildren(node);
+    }
+
+    function clearDisconnectHistory() {
+        disconnectHistoryState.generation++;
+        disconnectHistoryState.rows = [];
+        disconnectHistoryState.loaded = false;
+        document.getElementById('disconnect-history-search').value = '';
+        document.getElementById('disconnect-history-action').value = '';
+        document.getElementById('disconnect-history-count').textContent = 'History not loaded.';
+        document.getElementById('disconnect-history-container').setAttribute('aria-busy', 'false');
+        disconnectHistoryMessage('Select Refresh history to load records.');
+        disconnectHistoryControls(false);
+    }
+
+    function disconnectHistoryError(error) {
+        const code = String(error?.code || '');
+        const message = String(error?.message || '');
+        if (code === 'PGRST202' || code === '42883') {
+            return 'History is not available on this database yet. Deploy the corrected Disconnect & Reconnect migration, then refresh.';
+        }
+        if (code === '42501' || /admin permission required|permission denied|not authorized|not authorised/i.test(message)) {
+            return 'Access denied. Only authorised Admins and Super Admins can view this history.';
+        }
+        return 'Unable to load connection history. Check your connection and try Refresh history.';
+    }
+
+    async function loadDisconnectHistory() {
+        const container = document.getElementById('disconnect-history-container');
+        const count = document.getElementById('disconnect-history-count');
+        if (!container) return;
+        const generation = ++disconnectHistoryState.generation;
+        disconnectHistoryState.rows = [];
+        disconnectHistoryState.loaded = false;
+        container.setAttribute('aria-busy', 'false');
+        if (!disconnectHistoryAllowed()) {
+            count.textContent = 'Access restricted.';
+            disconnectHistoryMessage('Sign in as an authorised Admin or Super Admin to view this history.', true);
+            disconnectHistoryControls(false);
+            return;
+        }
+
+        const userId = currentUser.id;
+        const requested = Number(document.getElementById('disconnect-history-limit').value);
+        const limit = [100, 200, 500].includes(requested) ? requested : 100;
+        disconnectHistoryState.limit = limit;
+        count.textContent = 'Loading latest history…';
+        container.setAttribute('aria-busy', 'true');
+        disconnectHistoryMessage('Loading connection history…');
+        disconnectHistoryControls(false, true);
+
+        const stillCurrent = () => generation === disconnectHistoryState.generation &&
+            disconnectHistoryAllowed() && currentUser.id === userId &&
+            document.getElementById('page-disconnect-history').classList.contains('active');
+
+        try {
+            const { data, error } = await supabaseClient.rpc(
+                'admin_list_click_connect_disconnection_history', { p_limit: limit }
+            );
+            if (!stillCurrent()) return;
+            if (error) throw error;
+            if (!Array.isArray(data)) throw new Error('Unexpected history response');
+            disconnectHistoryState.rows = data.filter(row => row && typeof row === 'object');
+            disconnectHistoryState.loaded = true;
+            disconnectHistoryControls(true);
+            renderDisconnectHistory();
+        } catch (error) {
+            if (!stillCurrent()) return;
+            disconnectHistoryState.rows = [];
+            disconnectHistoryState.loaded = false;
+            count.textContent = 'History unavailable.';
+            disconnectHistoryMessage(disconnectHistoryError(error), true);
+            disconnectHistoryControls(false);
+        } finally {
+            if (stillCurrent()) container.setAttribute('aria-busy', 'false');
+        }
+    }
+
+    function disconnectHistoryAction(action) {
+        return Object.hasOwn(DISCONNECT_HISTORY_ACTIONS, action)
+            ? DISCONNECT_HISTORY_ACTIONS[action]
+            : { label: 'Other recorded action', css: 'is-other' };
+    }
+
+    function disconnectHistoryShortRef(value) {
+        const id = String(value ?? '').trim();
+        return id.length > 15 ? id.slice(0, 8) + '…' + id.slice(-4) : id || '—';
+    }
+
+    function disconnectHistoryRef(value, linked = false) {
+        const box = disconnectHistoryNode('span');
+        const ref = disconnectHistoryNode('span', 'disconnect-history-ref', disconnectHistoryShortRef(value));
+        if (value) ref.title = String(value);
+        box.append(ref);
+        if (linked) box.append(disconnectHistoryNode('span', 'disconnect-history-sub', 'Linked via Disconnect'));
+        return box;
+    }
+
+    function disconnectHistoryRecordDetails(row, related, linked) {
+        const details = disconnectHistoryNode('details');
+        details.append(disconnectHistoryNode('summary', '', 'View record'));
+        const fields = [
+            ['Event ID', row.id],
+            ['Restriction lifecycle ID', row.disconnection_id],
+            ['Initiating member ID', row.actor_user_id],
+            ['Other member ID', row.target_user_id],
+            [linked ? 'Meetup ID (via Disconnect)' : 'Related meetup ID', related],
+            ['Recorded action', row.action],
+            ['Recorded timestamp (UTC)', row.created_at]
+        ];
+        const list = disconnectHistoryNode('dl');
+        fields.forEach(([label, value]) => {
+            list.append(disconnectHistoryNode('dt', '', label));
+            list.append(disconnectHistoryNode('dd', 'disconnect-history-ref', value || 'Not recorded'));
+        });
+        details.append(list);
+        return details;
+    }
+
+    function renderDisconnectHistory() {
+        if (!disconnectHistoryAllowed() || !disconnectHistoryState.loaded) return;
+        const container = document.getElementById('disconnect-history-container');
+        const all = disconnectHistoryState.rows;
+        const action = document.getElementById('disconnect-history-action').value;
+        const term = document.getElementById('disconnect-history-search').value.trim().toLowerCase();
+        // The initial Disconnect can carry a meetup ID even when later events
+        // don't. Link only when the original event exists in the loaded window.
+        const linkedMeetups = new Map();
+        for (const row of all) {
+            if (row.action === 'disconnected' && row.disconnection_id && row.related_meetup_id) {
+                linkedMeetups.set(row.disconnection_id, row.related_meetup_id);
+            }
+        }
+        const relatedFor = row => row.related_meetup_id || linkedMeetups.get(row.disconnection_id) || null;
+        const rows = all.filter(row => {
+            if (action && row.action !== action) return false;
+            return !term || [row.id, row.disconnection_id, row.actor_user_id, row.target_user_id,
+                row.related_meetup_id, relatedFor(row)].some(value => String(value ?? '').toLowerCase().includes(term));
+        });
+
+        const limit = disconnectHistoryState.limit;
+        document.getElementById('disconnect-history-count').textContent =
+            'Showing ' + rows.length + ' of ' + all.length + ' loaded events' +
+            (all.length >= limit ? ' · latest ' + limit + ' only' : '');
+        if (!all.length) {
+            disconnectHistoryMessage('No Disconnect or Reconnect history has been recorded yet.');
+            return;
+        }
+        if (!rows.length) {
+            disconnectHistoryMessage('No loaded events match your search or action filter.');
+            return;
+        }
+
+        const wrap = disconnectHistoryNode('div', 'disconnect-history-table-wrap');
+        wrap.tabIndex = 0;
+        wrap.setAttribute('role', 'region');
+        wrap.setAttribute('aria-label', 'Read-only Disconnect and Reconnect records');
+        const table = disconnectHistoryNode('table', 'disconnect-history-table');
+        table.setAttribute('aria-label', 'Click and Connect history');
+        const head = table.createTHead().insertRow();
+        const headers = ['Recorded at (SGT)', 'Action', 'Initiated by', 'Other member', 'Related meetup', 'Record details'];
+        const widths = ['16%', '16%', '15%', '15%', '16%', '22%'];
+        headers.forEach((label, i) => {
+            const th = disconnectHistoryNode('th', '', label);
+            th.scope = 'col';
+            th.style.width = widths[i];
+            head.append(th);
+        });
+        const body = table.createTBody();
+        const fragment = document.createDocumentFragment();
+        rows.forEach(row => {
+            const tr = disconnectHistoryNode('tr');
+            const cell = (label, node) => {
+                const td = disconnectHistoryNode('td');
+                td.dataset.label = label;
+                td.append(node);
+                tr.append(td);
+            };
+            const date = row.created_at ? new Date(row.created_at) : null;
+            const when = disconnectHistoryNode('span');
+            if (date && Number.isFinite(date.getTime())) {
+                const time = disconnectHistoryNode('time');
+                time.dateTime = date.toISOString();
+                time.append(disconnectHistoryNode('span', 'disconnect-history-date', disconnectDateFormat.format(date)),
+                    disconnectHistoryNode('span', 'disconnect-history-time', disconnectTimeFormat.format(date)));
+                when.append(time);
+            } else {
+                when.textContent = 'Not recorded';
+            }
+            const act = disconnectHistoryAction(row.action);
+            const actionBox = disconnectHistoryNode('span');
+            actionBox.append(disconnectHistoryNode('span', 'disconnect-history-action ' + act.css, act.label));
+            const related = relatedFor(row);
+            const linked = Boolean(related && !row.related_meetup_id);
+            cell(headers[0], when);
+            cell(headers[1], actionBox);
+            cell(headers[2], disconnectHistoryRef(row.actor_user_id));
+            cell(headers[3], disconnectHistoryRef(row.target_user_id));
+            cell(headers[4], disconnectHistoryRef(related, linked));
+            cell(headers[5], disconnectHistoryRecordDetails(row, related, linked));
+            fragment.append(tr);
+        });
+        body.append(fragment);
+        wrap.append(table);
+        container.replaceChildren(wrap);
+    }
+
+    // Clear sensitive history immediately if another tab signs out or switches
+    // the authenticated account; never store history rows in localStorage.
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT' || (currentUser && session?.user?.id && session.user.id !== currentUser.id)) {
+            currentUser = null;
+            currentRole = null;
+            clearDisconnectHistory();
+            document.getElementById('dashboard-content').classList.add('hidden');
+            document.getElementById('auth-warning').classList.remove('hidden');
+        }
+    });
+
     async function getCurrentAdminRole() {
         const { data: isSuperAdmin, error: superError } = await supabaseClient.rpc('has_admin_role', {
             allowed_roles: ['super_admin']
@@ -238,6 +582,7 @@
     const ADMIN_PAGE_TITLES = {
         overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
+        'disconnect-history': 'Disconnect & Reconnect History',
         referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', trust: 'Trust & Safety'
     };
 
@@ -262,6 +607,8 @@
         if (page === 'audit') loadMemberAccountAudit();
         if (page === 'notifications') loadNotificationMonitoring();
         if (page === 'trust') loadIncidentReports();
+        if (page === 'disconnect-history') loadDisconnectHistory();
+        else clearDisconnectHistory();
         if (page === 'members') loadMembers();
     }
 
@@ -287,6 +634,7 @@
                 throw new Error('This account does not have an authorised MyBuddy Admin role.');
             }
             setAdminWorkspace(data.user, role);
+            if (window.location.hash === '#disconnect-history') showAdminPage('disconnect-history');
         } catch (err) {
             message.textContent = err.message || 'Unable to sign in.';
         } finally {
@@ -296,6 +644,7 @@
     }
 
     async function adminLogout() {
+        clearDisconnectHistory();
         currentUser = null;
         currentRole = null;
         await supabaseClient.auth.signOut();
@@ -325,7 +674,7 @@
                 return;
             }
             setAdminWorkspace(session.user, role);
-            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust'];
+            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust','disconnect-history'];
             let requestedPage = (window.location.hash || '').replace('#', '');
             if (!allowedPages.includes(requestedPage)) {
                 try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
