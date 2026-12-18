@@ -45,6 +45,7 @@
       <button class="nav-btn" data-page="passport" onclick="showAdminPage('passport',this)"><span class="nav-icon">▤</span>Pet Passport</button>
       <button class="nav-btn" data-page="map" onclick="showAdminPage('map',this)"><span class="nav-icon">⌖</span>Map Management</button>
       <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
+      <button class="nav-btn" data-page="clickconnect" onclick="showAdminPage('clickconnect',this)"><span class="nav-icon">🐾</span>Click &amp; Connect</button>
       <button class="nav-btn" data-page="notifications" onclick="showAdminPage('notifications',this)"><span class="nav-icon">✉</span>Notification Monitoring</button>
       <button class="nav-btn" data-page="trust" onclick="showAdminPage('trust',this)"><span class="nav-icon">🛡</span>Trust &amp; Safety</button>
     </nav>
@@ -168,6 +169,13 @@
         </div>
       </section>
 
+      <section id="page-clickconnect" class="module-panel">
+        <div class="page-intro"><h1>Click &amp; Connect Operations</h1><p>Review Alpha handovers, GPS verification, reward approvals and permanent notification attempt history.</p></div>
+        <div class="report-card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;"><div><h2 style="margin:0 0 5px;font-size:17px;">Alpha Handover History</h2><p style="margin:0;color:#718078;font-size:12px;">Append-only history of invitations, responses, timeouts and promotions.</p></div><button class="top-btn" onclick="loadClickConnectOperations()" style="background:#1f7a4d;color:white;border:0;">Refresh</button></div><div id="cc-handover-history" style="margin-top:14px;"><p class="loading-text">Loading history…</p></div></div>
+        <div class="report-card"><h2 style="margin:0 0 5px;font-size:17px;">GPS Verification &amp; Reward Approval</h2><p style="margin:0 0 14px;color:#718078;font-size:12px;">Requires every accepted participant to confirm; all pairwise distances must be within 200m and confirmations within 30 minutes. Super Admin approval is required before Buddycoins are issued.</p><div id="cc-gps-queue"><p class="loading-text">Loading meetups…</p></div></div>
+        <div class="report-card"><h2 style="margin:0 0 5px;font-size:17px;">Notification Attempt Audit</h2><p style="margin:0;color:#718078;font-size:12px;">Individual channel attempts, provider references, responses and errors.</p><div id="cc-notification-attempts" style="margin-top:14px;"><p class="loading-text">Loading attempts…</p></div></div>
+      </section>
+
       <section id="page-notifications" class="module-panel">
         <div class="page-intro"><h1>Notification Monitoring</h1><p>Track in-app, email and WhatsApp notification delivery, retries and provider responses.</p></div>
         <div class="report-card">
@@ -238,7 +246,7 @@
     const ADMIN_PAGE_TITLES = {
         overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
-        referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', trust: 'Trust & Safety'
+        referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', clickconnect: 'Click & Connect Operations', trust: 'Trust & Safety'
     };
 
     function showAdminPage(page, clickedButton) {
@@ -261,6 +269,7 @@
         }
         if (page === 'audit') loadMemberAccountAudit();
         if (page === 'notifications') loadNotificationMonitoring();
+        if (page === 'clickconnect') loadClickConnectOperations();
         if (page === 'trust') loadIncidentReports();
         if (page === 'members') loadMembers();
     }
@@ -1067,6 +1076,48 @@ const { data: members, error } = await supabaseClient
 
         loadBookings();
     }
+
+
+    // =====================================================================
+    // CLICK & CONNECT — LATEST MEETUP OPERATIONS
+    // =====================================================================
+    function ccEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    async function loadClickConnectOperations(){
+      await Promise.all([loadCCHandoverHistory(),loadCCGpsQueue(),loadCCNotificationAttempts()]);
+    }
+    async function loadCCHandoverHistory(){
+      const box=document.getElementById('cc-handover-history'); if(!box)return;
+      const {data,error}=await supabaseClient.rpc('admin_list_click_connect_alpha_handover_history',{p_meetup_id:null,p_limit:100});
+      if(error){box.innerHTML='<p style="color:#b42318;">'+ccEsc(error.message)+'</p>';return;}
+      if(!data?.length){box.innerHTML='<p class="loading-text">No handover events recorded yet.</p>';return;}
+      box.innerHTML='<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:900px;font-size:12px;"><thead><tr><th>Time</th><th>Meetup</th><th>Handover</th><th>Event</th><th>Candidate</th><th>Order</th><th>Expiry</th></tr></thead><tbody>'+data.map(r=>'<tr><td>'+ccEsc(new Date(r.created_at).toLocaleString())+'</td><td>'+ccEsc(r.meetup_id)+'</td><td>'+ccEsc(r.handover_id)+'</td><td>'+ccEsc(r.event_type.replaceAll('_',' '))+'</td><td>'+ccEsc(r.candidate_user_id||'—')+'</td><td>'+ccEsc(r.invitation_order||'—')+'</td><td>'+ccEsc(r.invitation_expires_at?new Date(r.invitation_expires_at).toLocaleString():'—')+'</td></tr>').join('')+'</tbody></table></div>';
+    }
+    async function loadCCGpsQueue(){
+      const box=document.getElementById('cc-gps-queue'); if(!box)return;
+      const {data,error}=await supabaseClient.rpc('admin_list_click_connect_meetup_approvals',{p_limit:100});
+      if(error){box.innerHTML='<p style="color:#b42318;">'+ccEsc(error.message)+'</p>';return;}
+      if(!data?.length){box.innerHTML='<p class="loading-text">No open meetups awaiting GPS verification or approval.</p>';return;}
+      box.innerHTML='<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:900px;font-size:12px;"><thead><tr><th>Meetup</th><th>Created</th><th>Participants</th><th>GPS</th><th>Max distance</th><th>Time window</th><th>Action</th></tr></thead><tbody>'+data.map(r=>{
+        const verified=r.gps_status==='verified'&&Number(r.maximum_pairwise_distance_m)<=200&&Number(r.confirmation_window_minutes)<=30&&r.confirmed_count===r.participant_count;
+        return '<tr><td>'+ccEsc(r.meetup_id)+'</td><td>'+ccEsc(new Date(r.created_at).toLocaleString())+'</td><td>'+r.confirmed_count+'/'+r.participant_count+'</td><td>'+ccEsc(r.gps_status)+'</td><td>'+ccEsc(r.maximum_pairwise_distance_m==null?'—':Number(r.maximum_pairwise_distance_m).toFixed(1)+' m')+'</td><td>'+ccEsc(r.confirmation_window_minutes==null?'—':Number(r.confirmation_window_minutes).toFixed(1)+' min')+'</td><td>'+(verified?'<button class="btn-approve" onclick="approveLatestClickConnectMeetup(\''+r.meetup_id+'\')">Approve &amp; award</button>':'<span style="color:#9b6a12;font-weight:700;">Not eligible</span>')+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
+    }
+    async function approveLatestClickConnectMeetup(id){
+      if(!confirm('Approve this GPS-verified meetup? The Alpha receives 100 Buddycoins and each accepted Seeker receives 50.'))return;
+      const {data,error}=await supabaseClient.rpc('admin_approve_click_connect_meetup',{p_meetup_id:id});
+      if(error){alert('Approval failed: '+error.message);return;}
+      if(!data?.success){alert(data?.message||'Approval was not completed.');return;}
+      alert(data.message+' Total awarded: '+data.total_reward+' Buddycoins.');
+      await loadClickConnectOperations();
+    }
+    async function loadCCNotificationAttempts(){
+      const box=document.getElementById('cc-notification-attempts'); if(!box)return;
+      const {data,error}=await supabaseClient.rpc('admin_list_notification_attempt_history',{p_delivery_id:null,p_limit:100});
+      if(error){box.innerHTML='<p style="color:#b42318;">'+ccEsc(error.message)+'</p>';return;}
+      if(!data?.length){box.innerHTML='<p class="loading-text">No individual notification attempts recorded yet.</p>';return;}
+      box.innerHTML='<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:900px;font-size:12px;"><thead><tr><th>Time</th><th>Channel</th><th>Attempt</th><th>Outcome</th><th>Provider ref</th><th>Provider status</th><th>Error</th></tr></thead><tbody>'+data.map(r=>'<tr><td>'+ccEsc(new Date(r.started_at).toLocaleString())+'</td><td>'+ccEsc(r.channel)+'</td><td>'+r.attempt_number+'</td><td>'+ccEsc(r.outcome)+'</td><td>'+ccEsc(r.provider_message_id||'—')+'</td><td>'+ccEsc(r.provider_status||'—')+'</td><td>'+ccEsc(r.error_message||'—')+'</td></tr>').join('')+'</tbody></table></div>';
+    }
+
 
     init();
 
