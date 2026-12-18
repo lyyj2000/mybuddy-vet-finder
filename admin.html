@@ -45,6 +45,7 @@
       <button class="nav-btn" data-page="passport" onclick="showAdminPage('passport',this)"><span class="nav-icon">▤</span>Pet Passport</button>
       <button class="nav-btn" data-page="map" onclick="showAdminPage('map',this)"><span class="nav-icon">⌖</span>Map Management</button>
       <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
+      <button class="nav-btn" data-page="notifications" onclick="showAdminPage('notifications',this)"><span class="nav-icon">✉</span>Notification Monitoring</button>
       <button class="nav-btn" data-page="trust" onclick="showAdminPage('trust',this)"><span class="nav-icon">🛡</span>Trust &amp; Safety</button>
     </nav>
     <div class="nav-label">EXISTING OPERATIONS</div>
@@ -166,6 +167,25 @@
           <div id="member-account-audit-container" style="margin-top:18px;"><p class="loading-text">Audit history will appear here.</p></div>
         </div>
       </section>
+
+      <section id="page-notifications" class="module-panel">
+        <div class="page-intro"><h1>Notification Monitoring</h1><p>Track in-app, email and WhatsApp notification delivery, retries and provider responses.</p></div>
+        <div class="report-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div><h2 style="margin:0 0 5px;font-size:17px;">Central delivery history</h2><p style="margin:0;color:#718078;font-size:12px;">Latest 200 notification delivery records. Access is restricted to authorised Admins.</p></div>
+            <button class="top-btn" onclick="loadNotificationMonitoring()" style="background:#1f7a4d;color:white;border:0;">Refresh deliveries</button>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
+            <select id="notification-status-filter" onchange="loadNotificationMonitoring()" style="padding:10px;border:1px solid #E2E8F0;border-radius:8px;font:inherit;">
+              <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="accepted">Accepted</option><option value="delivered">Delivered</option><option value="failed">Failed</option><option value="skipped">Skipped</option>
+            </select>
+            <select id="notification-channel-filter" onchange="loadNotificationMonitoring()" style="padding:10px;border:1px solid #E2E8F0;border-radius:8px;font:inherit;">
+              <option value="">All channels</option><option value="in_app">In-app</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option>
+            </select>
+          </div>
+          <div id="notification-monitoring-container" style="margin-top:18px;"><p class="loading-text">Notification delivery history will appear here.</p></div>
+        </div>
+      </section>
     </div>
 
       <div id="member-drawer-backdrop" class="member-drawer-backdrop" onclick="closeMemberDetails()"></div>
@@ -218,7 +238,7 @@
     const ADMIN_PAGE_TITLES = {
         overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
-        referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', trust: 'Trust & Safety'
+        referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', trust: 'Trust & Safety'
     };
 
     function showAdminPage(page, clickedButton) {
@@ -240,6 +260,7 @@
             history.replaceState(null, '', window.location.pathname + window.location.search + '#' + page);
         }
         if (page === 'audit') loadMemberAccountAudit();
+        if (page === 'notifications') loadNotificationMonitoring();
         if (page === 'trust') loadIncidentReports();
         if (page === 'members') loadMembers();
     }
@@ -304,7 +325,7 @@
                 return;
             }
             setAdminWorkspace(session.user, role);
-            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit'];
+            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust'];
             let requestedPage = (window.location.hash || '').replace('#', '');
             if (!allowedPages.includes(requestedPage)) {
                 try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
@@ -348,6 +369,48 @@
         return String(value ?? '').replace(/[&<>"']/g, char => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         })[char]);
+    }
+
+    async function loadNotificationMonitoring() {
+        const container = document.getElementById('notification-monitoring-container');
+        if (!container) return;
+        if (!currentRole || !['admin','super_admin'].includes(currentRole)) {
+            container.innerHTML = '<p style="color:#DC2626;">Authorised Admin access is required.</p>';
+            return;
+        }
+        container.innerHTML = '<p class="loading-text">Loading notification delivery history...</p>';
+        const status = document.getElementById('notification-status-filter')?.value || null;
+        const channel = document.getElementById('notification-channel-filter')?.value || null;
+        const { data: rows, error } = await supabaseClient.rpc('admin_list_notification_monitoring', {
+            p_limit: 200, p_status: status, p_channel: channel
+        });
+        if (error) {
+            console.error('admin_list_notification_monitoring error:', error);
+            container.innerHTML = '<p style="color:#DC2626;">Unable to load notification history: ' + escapeAdminText(error.message) + '</p>';
+            return;
+        }
+        if (!rows || rows.length === 0) {
+            container.innerHTML = '<p class="loading-text">No notification delivery records match these filters yet.</p>';
+            return;
+        }
+        const fmt = value => value ? new Date(value).toLocaleString('en-SG', { timeZone: 'Asia/Singapore' }) : '—';
+        container.innerHTML = '<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:980px;font-size:12px;">' +
+          '<thead><tr style="text-align:left;background:#f6f8f6;"><th style="padding:11px;">Updated</th><th style="padding:11px;">Event</th><th style="padding:11px;">Recipient</th><th style="padding:11px;">Channel</th><th style="padding:11px;">Status</th><th style="padding:11px;">Attempts</th><th style="padding:11px;">Provider reference</th><th style="padding:11px;">Last error / next retry</th></tr></thead><tbody>' +
+          rows.map(row => {
+            const statusLabel = String(row.delivery_status || 'unknown').replaceAll('_',' ');
+            const statusColor = row.delivery_status === 'failed' ? '#b42318' : row.delivery_status === 'delivered' ? '#067647' : row.delivery_status === 'accepted' ? '#175cd3' : '#667085';
+            const retry = row.next_attempt_at && ['pending','failed'].includes(row.delivery_status) ? '<div style="margin-top:4px;color:#667085;">Next attempt: ' + escapeAdminText(fmt(row.next_attempt_at)) + '</div>' : '';
+            return '<tr style="border-top:1px solid #e6ece8;">' +
+              '<td style="padding:11px;white-space:nowrap;">' + escapeAdminText(fmt(row.updated_at)) + '</td>' +
+              '<td style="padding:11px;">' + escapeAdminText(row.event_key) + '</td>' +
+              '<td style="padding:11px;">' + escapeAdminText(row.recipient_name) + '</td>' +
+              '<td style="padding:11px;">' + escapeAdminText(row.channel) + '</td>' +
+              '<td style="padding:11px;color:' + statusColor + ';font-weight:700;text-transform:capitalize;">' + escapeAdminText(statusLabel) + '</td>' +
+              '<td style="padding:11px;white-space:nowrap;">' + escapeAdminText(row.attempts) + ' / ' + escapeAdminText(row.max_attempts) + '</td>' +
+              '<td style="padding:11px;max-width:180px;overflow-wrap:anywhere;">' + escapeAdminText(row.provider_message_id || row.provider_status || '—') + '</td>' +
+              '<td style="padding:11px;min-width:200px;">' + escapeAdminText(row.last_error || '—') + retry + '</td></tr>';
+          }).join('') +
+          '</tbody></table></div><p style="margin-top:10px;color:#718078;font-size:11px;">Showing ' + rows.length + ' most recent matching delivery records.</p>';
     }
 
     async function loadMemberAccountAudit() {
