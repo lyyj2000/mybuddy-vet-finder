@@ -88,6 +88,8 @@
 @media(max-width:900px){.alpha-history-controls{grid-template-columns:1fr 1fr}.alpha-history-controls label:first-child{grid-column:auto}}
 @media(max-width:680px){.alpha-history-controls{grid-template-columns:1fr 1fr}.alpha-history-controls label:nth-child(1),.alpha-history-controls label:nth-child(3){grid-column:1/-1}.alpha-history-table{min-width:0}}
 @media(max-width:360px){.alpha-history-controls{grid-template-columns:1fr}.alpha-history-controls label{grid-column:1/-1!important}}
+
+.group-reward-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}.group-reward-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-reward-filters{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2fr) 100px;gap:12px;margin:18px 0 8px}.group-reward-filters label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:#475569;min-width:0}.group-reward-filters select,.group-reward-filters input{padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit;width:100%;min-width:0;box-sizing:border-box}.group-reward-message{font-size:13px;min-height:18px;color:#475569;margin:10px 0}.group-reward-message.error{color:#b91c1c}.group-card{border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:12px 0;min-width:0}.group-card h3{font-size:15px;margin:0}.group-card-head,.group-card-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.group-card-head>div{min-width:0}.group-meta{font-size:11px;color:#64748b;overflow-wrap:anywhere;margin:5px 0}.group-evidence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.group-metric{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;min-width:0}.group-metric strong{display:block;font-size:17px;color:#1e293b;overflow-wrap:anywhere}.group-metric span{font-size:11px;color:#64748b}.group-roster{border-top:1px solid #e2e8f0;margin-top:10px}.group-person{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,auto) minmax(64px,auto);align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:13px}.group-person strong,.group-person span{overflow-wrap:anywhere}.group-person .group-meta{margin-bottom:0}.group-card-actions{margin-top:12px;justify-content:flex-end}.group-card-actions button{padding:8px 12px;font-size:12px;flex:none}.group-total{font-size:14px;font-weight:700;margin-right:auto}.group-reward-note{background:#fff7ed;color:#9a3412;padding:9px 12px;border-radius:8px;font-size:12px;overflow-wrap:anywhere}.group-events{font-size:12px;color:#475569;overflow-wrap:anywhere;margin:12px 0}.group-events summary{cursor:pointer;font-weight:600}.group-pill{display:inline-block;font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;background:#e2e8f0;color:#475569}.group-pill.ok{background:#dcfce7;color:#166534}.group-pill.warn{background:#ffedd5;color:#9a3412}.group-pill.bad{background:#fee2e2;color:#991b1b}#group-reward-refresh{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 14px;font-weight:600;font-size:12px;color:#334155;cursor:pointer}#group-reward-refresh:hover{background:#f8fafc}.group-reward-panel button:disabled{opacity:.5;cursor:not-allowed}.group-reward-panel [hidden]{display:none!important}@media(max-width:650px){.group-reward-panel{padding:12px}.group-reward-filters{grid-template-columns:1fr 1fr}.group-reward-filters label:nth-child(2){grid-column:1/-1;grid-row:2}.group-evidence{gap:5px}.group-metric{padding:7px}.group-metric strong{font-size:14px}.group-card{padding:12px}.group-person{grid-template-columns:minmax(0,1fr) auto}.group-person>span:nth-child(2){grid-column:1;grid-row:2}.group-person>strong:last-child{grid-column:2;grid-row:1/span 2}.group-card-actions{justify-content:stretch}.group-card-actions button{flex:1}.group-total{width:100%}}
 </style>
 </head>
 <body>
@@ -195,7 +197,15 @@
 
       <section id="page-bookings" class="module-panel"><div class="page-intro"><h1>Booking Management</h1><p>Review and manage bookings submitted through MyBuddy services.</p></div><h2 class="section-title">📅 Vendor Bookings</h2><div id="bookings-container" class="table-wrap"><p class="loading-text">Loading bookings...</p></div></section>
 
-      <section id="page-buddycoins" class="module-panel"><div class="page-intro"><h1>Buddycoin Management</h1><p>Review reward activity and maintain a transparent transaction history.</p></div><h2 class="section-title">🐾 Click &amp; Connect — Meetup Reward Approvals</h2><p style="font-size:13px;color:#64748B;margin:0 0 14px;">Approve verified meetups to award 100 Buddycoins to the host and 50 Buddycoins to the seeker.</p><div id="meetup-rewards-container"><p class="loading-text">Loading meetup approvals...</p></div><div class="module-placeholder" style="margin-top:18px;"><h2>More Buddycoin controls coming later</h2><p>Member balances, transaction history and monthly reward-limit management will be added in a later stage.</p><span class="placeholder-tag">STAGE B · IN PROGRESS</span></div></section>
+      <section id="page-buddycoins" class="module-panel">
+        <div class="page-intro"><h1>Buddycoin Management</h1><p>Review GPS-verified Click &amp; Connect meetups before awarding rewards.</p></div>
+        <div class="disconnect-history-card group-reward-panel">
+          <div class="group-reward-top"><div><h2 class="section-title" style="margin:0 0 6px">Meetup Reward Approvals</h2><p style="color:#64748b;font-size:13px;margin:0">Alpha · 100 Buddycoins &nbsp; Seeker · 50 Buddycoins &nbsp; Five rewards per role per Singapore calendar month.</p></div><button type="button" class="btn-mini btn-outline" id="group-reward-refresh" onclick="loadMeetupRewards()">Refresh</button></div>
+          <div class="group-reward-filters"><label>View<select id="group-reward-view" onchange="loadMeetupRewards()"><option value="pending">Pending &amp; flagged</option><option value="history">Approval history</option></select></label><label>Meetup ID (optional)<input id="group-reward-id" type="search" placeholder="Full meetup UUID" onchange="loadMeetupRewards()"></label><label>Show<select id="group-reward-limit" onchange="loadMeetupRewards()"><option>50</option><option selected>100</option><option>250</option></select></label></div>
+          <p id="group-reward-message" role="status" aria-live="polite" class="group-reward-message"></p><div id="group-rewards-container" aria-live="polite"></div>
+          <div id="legacy-reward-section" hidden><h3 class="section-title">Unlinked legacy pair requests</h3><p style="color:#64748b;font-size:12px">Only historical pair requests without a group meetup appear here.</p><div id="meetup-rewards-container"></div></div>
+        </div>
+      </section>
 
       <section id="page-passport" class="module-panel"><div class="page-intro"><h1>Pet Passport Management</h1><p>Support members with their pet profiles and passport records.</p></div><div class="module-placeholder"><h2>Pet Passport tools are being prepared</h2><p>This area will provide controlled support for pet records while preserving member privacy and database security.</p><span class="placeholder-tag">PLANNED MODULE · STAGE B</span></div></section>
 
@@ -712,6 +722,7 @@
             currentRole = null;
             clearDisconnectHistory();
             clearAlphaHistory();
+            clearGroupRewards();
             document.getElementById('dashboard-content').classList.add('hidden');
             document.getElementById('auth-warning').classList.remove('hidden');
         }
@@ -759,7 +770,7 @@
 
         document.getElementById('current-page-title').textContent = ADMIN_PAGE_TITLES[page] || 'MyBuddy Admin';
         const historyButton = document.getElementById('history-btn');
-        historyButton.classList.toggle('hidden', !['bookings', 'referrals', 'reports', 'buddycoins'].includes(page));
+        historyButton.classList.toggle('hidden', !['bookings', 'referrals', 'reports'].includes(page));
         document.getElementById('admin-sidebar').classList.remove('open');
         // Preserve the selected Admin section across browser refreshes.
         try { localStorage.setItem('mybuddy_admin_last_page', page); } catch (e) {}
@@ -774,6 +785,8 @@
         if (page === 'alpha-history') loadAlphaHistory();
         else clearAlphaHistory();
         if (page === 'members') loadMembers();
+        if (page === 'buddycoins') loadMeetupRewards();
+        else clearGroupRewards();
     }
 
     function toggleAdminSidebar() {
@@ -800,6 +813,7 @@
             setAdminWorkspace(data.user, role);
             if (window.location.hash === '#disconnect-history') showAdminPage('disconnect-history');
             if (window.location.hash === '#alpha-history') showAdminPage('alpha-history');
+            if (window.location.hash === '#buddycoins') showAdminPage('buddycoins');
         } catch (err) {
             message.textContent = err.message || 'Unable to sign in.';
         } finally {
@@ -811,6 +825,7 @@
     async function adminLogout() {
         clearDisconnectHistory();
         clearAlphaHistory();
+        clearGroupRewards();
         currentUser = null;
         currentRole = null;
         await supabaseClient.auth.signOut();
@@ -872,7 +887,7 @@
 
     function loadAllData() {
         loadReferrals();
-        loadMeetupRewards();
+        if (groupRewardsVisible()) loadMeetupRewards();
         loadReports();
         loadBookings();
         loadMembers();
@@ -1283,77 +1298,75 @@ const { data: members, error } = await supabaseClient
     // =====================================================================
     //  REFERRALS
     // =====================================================================
-    async function loadMeetupRewards() {
-        const container = document.getElementById('meetup-rewards-container');
-        if (!container) return;
-        container.innerHTML = '<p class="loading-text">Loading meetup approvals...</p>';
-
-        try {
-            const rpcPromise = supabaseClient.rpc('admin_list_meetup_rewards');
-            const timeoutPromise = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error('The Supabase request took longer than 12 seconds. Please check the database function and connection.')), 12000)
-            );
-            const { data: meetups, error } = await Promise.race([rpcPromise, timeoutPromise]);
-
-            if (error) {
-                console.error('admin_list_meetup_rewards error:', error);
-                container.innerHTML = '<p style="color:#DC2626;">Unable to load meetup approvals: ' + error.message + '</p>';
-                return;
+    let rewardGeneration=0, rewardRows=new Map(), legacyRewardRows=new Map(), rewardBusy=false;
+    const rewardUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const rEsc=escapeAdminText;
+    function groupRewardsVisible(){return !!currentUser && ['admin','super_admin'].includes(currentRole) && document.getElementById('page-buddycoins').classList.contains('active');}
+    function rewardMessage(message,error=false){const el=document.getElementById('group-reward-message');el.textContent=message;el.classList.toggle('error',error);}
+    function clearGroupRewards(){rewardGeneration++;rewardRows.clear();legacyRewardRows.clear();document.getElementById('group-rewards-container').replaceChildren();document.getElementById('meetup-rewards-container').replaceChildren();document.getElementById('legacy-reward-section').hidden=true;rewardMessage('');}
+    function rewardDate(value){return value?alphaHistoryDate(value):'Not recorded';}
+    function rewardMetric(value,suffix){return value==null||!Number.isFinite(Number(value))?'—':`${Number(value).toFixed(1)}${suffix}`;}
+    function groupRewardCard(m,history){
+        const id=m.meetup_id;const closed=m.meetup_status!=='open';const rejected=m.meetup_status==='reward_rejected';
+        const events=Array.isArray(m.events)?m.events:[];const decision=events.find(e=>['approved','rejected'].includes(e.action));
+        const actual=decision?.reward_outcomes||[];const existing=m.awarded_rewards||[];
+        const status=closed?(rejected?'Reward rejected':'Approved'):m.flagged?'Flagged':m.can_approve?'Pending Admin approval':'Review required';
+        const tone=closed?(rejected?'bad':'ok'):m.can_approve&&!m.flagged?'ok':'warn';
+        const people=(m.participants||[]).map(p=>{
+            const paid=actual.find(a=>a.user_id===p.user_id)||existing.find(a=>a.user_id===p.user_id);
+            const amount=closed?(rejected?0:paid?.amount??null):p.preview_reward;
+            const cap=closed?paid?.outcome==='monthly_limit_reached':p.monthly_count>=5;
+            const label=!closed&&!m.can_approve?'On hold':amount==null?'Not recorded':`${Number(amount)} coins`;
+            return `<div class="group-person"><div><strong>${rEsc(p.full_name||'MyBuddy member')}</strong> · ${rEsc(p.participant_role==='alpha'?'Alpha':'Seeker')}<p class="group-meta">${rEsc(p.user_id)}</p><p class="group-meta">GPS: ${rEsc(rewardDate(p.confirmed_at))}</p></div><span>${closed?(cap?'Monthly limit reached':rejected?'Rejected':'Recorded outcome'):`${rEsc(p.monthly_count)}/5 this month${cap?' · Limit reached':''}`}${p.account_status&&p.account_status!=='active'?` · ${rEsc(p.account_status)}`:''}</span><strong>${rEsc(label)}</strong></div>`;
+        }).join('');
+        const total=closed?(rejected?0:decision?.total_reward??(existing.length?existing.reduce((sum,a)=>sum+Number(a.amount),0):null)):m.preview_total;
+        const review=events.map(e=>`<p><strong>${rEsc(e.action)}</strong> · ${rEsc(rewardDate(e.created_at))}<br>${rEsc(e.reason)}<br><span class="group-meta">Admin: ${rEsc(e.actor_user_id)}</span></p>`).join('');
+        const actions=!history&&!closed?`<div class="group-card-actions"><span class="group-total">${total==null?'Reward on hold':`Estimated total: ${rEsc(total)} Buddycoins`}</span>${currentRole==='super_admin'?`<button class="btn-approve" data-reward-action="approve" data-reward-id="${rEsc(id)}" ${!m.can_approve||rewardBusy?'disabled':''}>Approve &amp; award</button>`:''}${!events.some(e=>e.action==='flagged')?`<button class="btn-reject" data-reward-action="flagged" data-reward-id="${rEsc(id)}" ${m.already_rewarded||rewardBusy?'disabled':''}>Flag for review</button>`:''}${currentRole==='super_admin'?`<button class="btn-reject" data-reward-action="rejected" data-reward-id="${rEsc(id)}" ${m.already_rewarded||rewardBusy?'disabled':''}>Reject reward</button>`:''}</div>`:`<p class="group-total">${total==null?'Total not recorded':`Total awarded: ${rEsc(total)} Buddycoins`}</p>`;
+        return `<article class="group-card"><div class="group-card-head"><div><h3>Click &amp; Connect meetup</h3><p class="group-meta">${rEsc(id)}</p><p class="group-meta">Verified: ${rEsc(rewardDate(m.verified_at))} (SGT)</p></div><span class="group-pill ${tone}">${status}</span></div><div class="group-evidence"><div class="group-metric"><strong>${rEsc(m.confirmed_count)}/${rEsc(m.participant_count)}</strong><span>GPS confirmations</span></div><div class="group-metric"><strong>${rEsc(rewardMetric(m.maximum_pairwise_distance_m,' m'))}</strong><span>Max distance · limit 200 m</span></div><div class="group-metric"><strong>${rEsc(rewardMetric(m.confirmation_window_minutes,' min'))}</strong><span>Window · limit 30 min</span></div></div>${!closed&&m.blocked_reason?`<p class="group-reward-note">${rEsc(m.blocked_reason)}</p>`:''}${m.legacy_review?'<p class="group-reward-note">Linked legacy request: use this group review only.</p>':''}<div class="group-roster">${people||'<p class="group-meta">No roster recorded.</p>'}</div>${review?`<details class="group-events"><summary>Review history (${events.length})</summary>${review}</details>`:''}${actions}</article>`;
+    }
+    function renderGroupRewards(){const c=document.getElementById('group-rewards-container');const history=document.getElementById('group-reward-view').value==='history';c.innerHTML=rewardRows.size?[...rewardRows.values()].map(m=>groupRewardCard(m,history)).join(''):`<p class="loading-text">${history?'No recorded group approvals or rejections.':'No group meetups awaiting review.'}</p>`;}
+    async function loadMeetupRewards(options={}){
+        if(!groupRewardsVisible()||rewardBusy&&!options.afterAction)return;
+        const stamp=++rewardGeneration;const user=currentUser.id;const view=document.getElementById('group-reward-view').value;const id=document.getElementById('group-reward-id').value.trim();
+        const c=document.getElementById('group-rewards-container');const legacy=document.getElementById('legacy-reward-section');legacy.hidden=true;legacyRewardRows.clear();rewardRows.clear();
+        const valid=()=>stamp===rewardGeneration&&groupRewardsVisible()&&currentUser.id===user;
+        if(id&&!rewardUuid.test(id)){c.replaceChildren();rewardMessage('Enter a complete meetup UUID or clear the field.',true);return;}
+        c.textContent='Loading group meetup reviews…';if(!options.keepMessage)rewardMessage('');
+        try{
+            const {data,error}=await supabaseClient.rpc('admin_list_click_connect_group_rewards',{p_view:view,p_meetup_id:id||null,p_limit:Number(document.getElementById('group-reward-limit').value)});
+            if(!valid())return;
+            if(error)throw error;
+            if(!Array.isArray(data))throw Error('The server returned an unexpected response.');
+            for(const m of data){if(rewardUuid.test(m.meetup_id))rewardRows.set(m.meetup_id,m);}
+            renderGroupRewards();if(!options.keepMessage)rewardMessage(`${rewardRows.size} ${view==='history'?'history entries':'group meetups'} shown${currentRole==='admin'?' · Super Admin approves and rejects':''}.`);
+            if(view==='pending'&&!id){
+                const result=await supabaseClient.rpc('admin_list_meetup_rewards');if(!valid())return;
+                if(result.error){legacy.hidden=false;document.getElementById('meetup-rewards-container').textContent='Unable to load unlinked legacy requests.';return;}
+                for(const m of result.data||[]){if(rewardUuid.test(m.request_id))legacyRewardRows.set(m.request_id,m);}
+                legacy.hidden=legacyRewardRows.size===0;
+                document.getElementById('meetup-rewards-container').innerHTML=[...legacyRewardRows.values()].map(m=>`<article class="group-card"><h3>Legacy pair request</h3><p class="group-meta">${rEsc(m.request_id)} · ${rEsc(m.status)}</p><p>Host ${rEsc(m.receiver_id)} · Seeker ${rEsc(m.sender_id)}</p><div class="group-card-actions">${currentRole==='super_admin'?`<button class="btn-approve" data-legacy-action="approve" data-reward-id="${rEsc(m.request_id)}">Approve</button>`:''}<button class="btn-reject" data-legacy-action="flagged" data-reward-id="${rEsc(m.request_id)}">Flag</button>${currentRole==='super_admin'?`<button class="btn-reject" data-legacy-action="rejected" data-reward-id="${rEsc(m.request_id)}">Reject</button>`:''}</div></article>`).join('');
             }
-            if (!meetups || meetups.length === 0) {
-                container.innerHTML = '<p class="loading-text">No meetups are awaiting approval.</p>';
-                return;
-            }
-
-            container.innerHTML = meetups.map(function(meetup) {
-                const requestId = meetup.id || meetup.request_id;
-                const status = String(meetup.status || 'pending_approval').replace(/_/g,' ').toUpperCase();
-                const date = meetup.created_at ? new Date(meetup.created_at).toLocaleString() : 'Date unavailable';
-                const host = meetup.receiver_id || 'Unknown';
-                const seeker = meetup.sender_id || 'Unknown';
-                return '<div class="report-card" style="margin-bottom:12px;"><div class="report-header" style="align-items:flex-start;gap:16px;flex-wrap:wrap;"><div style="min-width:260px;flex:1;">' +
-                    '<h3 style="margin:0 0 8px;font-size:16px;">Click &amp; Connect Meetup</h3>' +
-                    '<p style="margin:3px 0;font-size:12px;color:#64748B;">Date: ' + date + '</p>' +
-                    '<p style="margin:6px 0;font-size:13px;"><strong>Host:</strong> ' + String(host).slice(0,8) + '… — <strong>100 Buddycoins</strong></p>' +
-                    '<p style="margin:6px 0;font-size:13px;"><strong>Seeker:</strong> ' + String(seeker).slice(0,8) + '… — <strong>50 Buddycoins</strong></p>' +
-                    '<span class="badge">' + status + '</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                    '<button class="btn-approve" style="padding:8px 12px;font-size:12px;flex:none;" onclick="approveMeetup(\'' + requestId + '\')">✅ Approve &amp; Award 150 🪙</button>' +
-                    '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="flagMeetup(\'' + requestId + '\')">⚑ Flag</button>' +
-                    '<button class="btn-reject" style="padding:8px 12px;font-size:12px;flex:none;" onclick="rejectMeetup(\'' + requestId + '\')">❌ Reject</button></div></div></div>';
-            }).join('');
-        } catch (err) {
-            console.error('Meetup approvals loader failed:', err);
-            container.innerHTML = '<p style="color:#DC2626;">Meetup approvals could not load: ' + (err && err.message ? err.message : String(err)) + '</p>';
-        }
+        }catch(error){if(valid()){c.replaceChildren();rewardMessage(`Unable to load meetup reviews: ${error.message||'Check the development migration and permissions.'}`,true);}}
     }
-
-    async function approveMeetup(requestId) {
-        if (!confirm('Approve this meetup? The host receives 100 Buddycoins and the seeker receives 50 Buddycoins.')) return;
-        const { data, error } = await supabaseClient.rpc('admin_approve_meetup', { p_request_id: requestId });
-        if (error) return alert('Meetup approval failed: ' + error.message);
-        if (!data || data.success !== true) return alert('Meetup was not approved: ' + (data && data.message ? data.message : 'The server did not confirm approval.'));
-        alert('Meetup approved! 100 Buddycoins awarded to the host and 50 to the seeker.');
-        await loadMeetupRewards();
-    }
-
-    async function flagMeetup(requestId) {
-        const reason = prompt('Why are you flagging this meetup for review?');
-        if (!reason || !reason.trim()) return;
-        const { data, error } = await supabaseClient.rpc('admin_flag_meetup', { p_request_id: requestId, p_reason: reason.trim() });
-        if (error) return alert('Could not flag meetup: ' + error.message);
-        if (data && data.success === false) return alert(data.message || 'Meetup was not flagged.');
-        alert('Meetup flagged for review.'); await loadMeetupRewards();
-    }
-
-    async function rejectMeetup(requestId) {
-        const reason = prompt('Please enter the reason for rejecting this meetup:');
-        if (!reason || !reason.trim()) return;
-        if (!confirm('Reject this meetup and do not award either participant?')) return;
-        const { data, error } = await supabaseClient.rpc('admin_reject_meetup', { p_request_id: requestId, p_reason: reason.trim() });
-        if (error) return alert('Meetup rejection failed: ' + error.message);
-        if (data && data.success === false) return alert(data.message || 'Meetup was not rejected.');
-        alert('Meetup rejected. No Buddycoins were awarded.'); await loadMeetupRewards();
-    }
+    document.getElementById('page-buddycoins').addEventListener('click',async event=>{
+        const b=event.target.closest('button[data-reward-action],button[data-legacy-action]');if(!b||rewardBusy||!groupRewardsVisible())return;
+        const legacy=!!b.dataset.legacyAction;const action=b.dataset.rewardAction||b.dataset.legacyAction;const id=b.dataset.rewardId;const m=(legacy?legacyRewardRows:rewardRows).get(id);
+        if(!m||!['approve','flagged','rejected'].includes(action)||(['approve','rejected'].includes(action)&&currentRole!=='super_admin'))return;
+        let reason;
+        if(action==='approve'){
+            if(!legacy&&!m.can_approve)return;
+            if(!confirm(legacy?'Approve this historical pair request? The database will verify eligibility.':`Approve this group meetup? Estimated award: ${m.preview_total} Buddycoins. Monthly limits are checked again by the server.`))return;
+        }else{reason=prompt(action==='flagged'?'Reason for flagging this reward:':'Reason for rejecting this reward (no Buddycoins will be awarded):');if(reason==null||!reason.trim())return;reason=reason.trim();if(reason.length>500){rewardMessage('Reason must be 1–500 characters.',true);return;}if(action==='rejected'&&!confirm('Confirm rejection? No Buddycoins will be awarded.'))return;}
+        rewardBusy=true;const user=currentUser.id;const stamp=rewardGeneration;document.querySelectorAll('#page-buddycoins button').forEach(x=>x.disabled=true);rewardMessage('Submitting review…');
+        const visible=()=>groupRewardsVisible()&&currentUser.id===user&&stamp===rewardGeneration;
+        try{
+            const name=legacy?({approve:'admin_approve_meetup',flagged:'admin_flag_meetup',rejected:'admin_reject_meetup'}[action]):action==='approve'?'admin_approve_click_connect_meetup':'admin_review_click_connect_group_reward';
+            const params=legacy?{p_request_id:id,...(reason?{p_reason:reason}:{})}:{p_meetup_id:id,...(reason?{p_action:action,p_reason:reason}:{})};
+            const {data,error}=await supabaseClient.rpc(name,params);if(error)throw error;if(!data||data.success!==true)throw Error(data?.message||'Server did not confirm the review.');
+            if(visible()){rewardMessage(action==='approve'?(Number.isFinite(Number(data.total_reward))&&data.total_reward!=null?`Approved. ${data.total_reward} Buddycoins awarded${data.capped_participants?`; ${data.capped_participants} participant(s) reached their monthly limit`:''}.`:'Approval recorded; see reward history.'):data.message||'Review recorded.');}
+        }catch(error){if(visible())rewardMessage(`Review not confirmed: ${error.message||'Refresh before retrying.'}`,true);}
+        finally{rewardBusy=false;document.getElementById('group-reward-refresh').disabled=false;if(groupRewardsVisible()&&currentUser.id===user)await loadMeetupRewards({afterAction:true,keepMessage:visible()});}
+    });
 
     async function loadReferrals() {
         const container = document.getElementById('referrals-container');
