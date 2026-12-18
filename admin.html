@@ -398,28 +398,62 @@
             container.innerHTML = '<p style="color:#DC2626;">Unable to load notification history: ' + escapeAdminText(error.message) + '</p>';
             return;
         }
-        if (!rows || rows.length === 0) {
-            container.innerHTML = '<p class="loading-text">No notification delivery records match these filters yet.</p>';
+        const records = rows || [];
+        const counts = records.reduce((acc,row) => {
+            const key=String(row.delivery_status||'unknown').toLowerCase();
+            acc[key]=(acc[key]||0)+1;
+            if(key==='failed' && Number(row.attempts)>=Number(row.max_attempts)) acc.exhausted++;
+            return acc;
+        },{exhausted:0});
+        const metric = (label,value,color) => '<div style="background:#fff;border:1px solid #e6ece8;border-radius:10px;padding:13px;"><div style="font-size:22px;font-weight:800;color:'+color+';">'+value+'</div><div style="font-size:11px;color:#718078;">'+label+'</div></div>';
+        const summary = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin:0 0 15px;">' +
+          metric('Records shown',records.length,'#263a2e') +
+          metric('Delivered',counts.delivered||0,'#067647') +
+          metric('Pending / processing',(counts.pending||0)+(counts.processing||0),'#175cd3') +
+          metric('Failed',counts.failed||0,'#b42318') +
+          metric('Retries exhausted',counts.exhausted,'#b42318') + '</div>';
+        if (!records.length) {
+            container.innerHTML = summary + '<p class="loading-text">No notification delivery records match these filters yet.</p><div id="notification-attempt-details"></div>';
             return;
         }
         const fmt = value => value ? new Date(value).toLocaleString('en-SG', { timeZone: 'Asia/Singapore' }) : '—';
-        container.innerHTML = '<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:980px;font-size:12px;">' +
-          '<thead><tr style="text-align:left;background:#f6f8f6;"><th style="padding:11px;">Updated</th><th style="padding:11px;">Event</th><th style="padding:11px;">Recipient</th><th style="padding:11px;">Channel</th><th style="padding:11px;">Status</th><th style="padding:11px;">Attempts</th><th style="padding:11px;">Provider reference</th><th style="padding:11px;">Last error / next retry</th></tr></thead><tbody>' +
-          rows.map(row => {
+        container.innerHTML = summary + '<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:1080px;font-size:12px;">' +
+          '<thead><tr style="text-align:left;background:#f6f8f6;"><th style="padding:11px;">Updated</th><th style="padding:11px;">Event</th><th style="padding:11px;">Recipient</th><th style="padding:11px;">Channel</th><th style="padding:11px;">Status</th><th style="padding:11px;">Attempts</th><th style="padding:11px;">Provider reference</th><th style="padding:11px;">Last error / next retry</th><th style="padding:11px;">History</th></tr></thead><tbody>' +
+          records.map(row => {
             const statusLabel = String(row.delivery_status || 'unknown').replaceAll('_',' ');
-            const statusColor = row.delivery_status === 'failed' ? '#b42318' : row.delivery_status === 'delivered' ? '#067647' : row.delivery_status === 'accepted' ? '#175cd3' : '#667085';
+            const exhausted = row.delivery_status === 'failed' && Number(row.attempts) >= Number(row.max_attempts);
+            const statusColor = exhausted || row.delivery_status === 'failed' ? '#b42318' : row.delivery_status === 'delivered' ? '#067647' : row.delivery_status === 'accepted' ? '#175cd3' : '#667085';
             const retry = row.next_attempt_at && ['pending','failed'].includes(row.delivery_status) ? '<div style="margin-top:4px;color:#667085;">Next attempt: ' + escapeAdminText(fmt(row.next_attempt_at)) + '</div>' : '';
             return '<tr style="border-top:1px solid #e6ece8;">' +
               '<td style="padding:11px;white-space:nowrap;">' + escapeAdminText(fmt(row.updated_at)) + '</td>' +
               '<td style="padding:11px;">' + escapeAdminText(row.event_key) + '</td>' +
               '<td style="padding:11px;">' + escapeAdminText(row.recipient_name) + '</td>' +
               '<td style="padding:11px;">' + escapeAdminText(row.channel) + '</td>' +
-              '<td style="padding:11px;color:' + statusColor + ';font-weight:700;text-transform:capitalize;">' + escapeAdminText(statusLabel) + '</td>' +
+              '<td style="padding:11px;color:' + statusColor + ';font-weight:700;text-transform:capitalize;">' + escapeAdminText(statusLabel) + (exhausted?' · RETRIES EXHAUSTED':'') + '</td>' +
               '<td style="padding:11px;white-space:nowrap;">' + escapeAdminText(row.attempts) + ' / ' + escapeAdminText(row.max_attempts) + '</td>' +
               '<td style="padding:11px;max-width:180px;overflow-wrap:anywhere;">' + escapeAdminText(row.provider_message_id || row.provider_status || '—') + '</td>' +
-              '<td style="padding:11px;min-width:200px;">' + escapeAdminText(row.last_error || '—') + retry + '</td></tr>';
+              '<td style="padding:11px;min-width:200px;">' + escapeAdminText(row.last_error || '—') + retry + '</td>' +
+              '<td style="padding:11px;"><button class="top-btn" onclick="loadNotificationAttemptDetails(\''+row.delivery_id+'\')">View attempts</button></td></tr>';
           }).join('') +
-          '</tbody></table></div><p style="margin-top:10px;color:#718078;font-size:11px;">Showing ' + rows.length + ' most recent matching delivery records.</p>';
+          '</tbody></table></div><p style="margin-top:10px;color:#718078;font-size:11px;">Showing ' + records.length + ' most recent matching delivery records. Summary reflects the current filters and latest 200 records.</p><div id="notification-attempt-details" style="margin-top:14px;"></div>';
+    }
+
+    async function loadNotificationAttemptDetails(deliveryId) {
+        const box=document.getElementById('notification-attempt-details');
+        if(!box || !deliveryId) return;
+        box.innerHTML='<p class="loading-text">Loading delivery attempts…</p>';
+        const {data,error}=await supabaseClient.rpc('admin_list_notification_attempt_history',{
+            p_delivery_id:deliveryId,p_limit:100
+        });
+        if(error){
+            box.innerHTML='<div class="report-card"><p style="color:#b42318;">Unable to load attempt history: '+escapeAdminText(error.message)+'</p></div>';
+            return;
+        }
+        const rows=data||[];
+        box.innerHTML='<div class="report-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Individual delivery attempts</strong><span style="font-size:11px;color:#718078;">Delivery '+escapeAdminText(deliveryId)+'</span></div>'+
+          (rows.length?'<div class="table-wrap" style="margin-top:10px;"><table style="width:100%;border-collapse:collapse;min-width:760px;font-size:12px;"><thead><tr><th>Started</th><th>Attempt</th><th>Channel</th><th>Outcome</th><th>Provider reference</th><th>Provider status</th><th>Error</th></tr></thead><tbody>'+
+          rows.map(r=>'<tr style="border-top:1px solid #e6ece8;"><td style="padding:9px;">'+escapeAdminText(new Date(r.started_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'}))+'</td><td style="padding:9px;">'+escapeAdminText(r.attempt_number)+'</td><td style="padding:9px;">'+escapeAdminText(r.channel)+'</td><td style="padding:9px;">'+escapeAdminText(r.outcome)+'</td><td style="padding:9px;overflow-wrap:anywhere;">'+escapeAdminText(r.provider_message_id||'—')+'</td><td style="padding:9px;">'+escapeAdminText(r.provider_status||'—')+'</td><td style="padding:9px;">'+escapeAdminText(r.error_message||'—')+'</td></tr>').join('')+
+          '</tbody></table></div>':'<p class="loading-text" style="margin-top:10px;">No individual attempts have been recorded for this delivery.</p>')+'</div>';
     }
 
     async function loadMemberAccountAudit() {
