@@ -277,7 +277,7 @@
                 <option value="">All actions</option>
                 <option value="disconnected">Disconnect</option>
                 <option value="reconnected">Reconnect</option>
-                <option value="kept_disconnected">Keep Disconnected</option>
+                
               </select>
             </label>
             <label for="disconnect-history-limit">Recent events
@@ -399,7 +399,7 @@
         const code = String(error?.code || '');
         const message = String(error?.message || '');
         if (code === 'PGRST202' || code === '42883') {
-            return 'History is not available on this database yet. Deploy the corrected Disconnect & Reconnect migration, then refresh.';
+            return 'History is not available on this database yet. Deploy the staged Disconnect & Reconnect migration, then refresh.';
         }
         if (code === '42501' || /admin permission required|permission denied|not authorized|not authorised/i.test(message)) {
             return 'Access denied. Only authorised Admins and Super Admins can view this history.';
@@ -436,9 +436,14 @@
             document.getElementById('page-disconnect-history').classList.contains('active');
 
         try {
-            const { data, error } = await supabaseClient.rpc(
-                'admin_list_click_connect_disconnection_history', { p_limit: limit }
-            );
+            const { data: historyRows, error } = await supabaseClient
+                .from('click_connect_disconnection_history')
+                .select('id,actor_user_id,target_user_id,action,occurred_at')
+                .order('occurred_at',{ascending:false}).order('id',{ascending:false}).limit(limit);
+            const data = Array.isArray(historyRows) ? historyRows.map(row => ({
+                ...row, created_at: row.occurred_at,
+                action: row.action === 'disconnect' ? 'disconnected' : row.action === 'reconnect' ? 'reconnected' : row.action
+            })) : historyRows;
             if (!stillCurrent()) return;
             if (error) throw error;
             if (!Array.isArray(data)) throw new Error('Unexpected history response');
