@@ -45,6 +45,7 @@
       <button class="nav-btn" data-page="passport" onclick="showAdminPage('passport',this)"><span class="nav-icon">▤</span>Pet Passport</button>
       <button class="nav-btn" data-page="map" onclick="showAdminPage('map',this)"><span class="nav-icon">⌖</span>Map Management</button>
       <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
+      <button class="nav-btn" data-page="clickconnect" onclick="showAdminPage('clickconnect',this)"><span class="nav-icon">🐾</span>Click &amp; Connect</button>
       <button class="nav-btn" data-page="notifications" onclick="showAdminPage('notifications',this)"><span class="nav-icon">✉</span>Notification Monitoring</button>
       <button class="nav-btn" data-page="trust" onclick="showAdminPage('trust',this)"><span class="nav-icon">🛡</span>Trust &amp; Safety</button>
     </nav>
@@ -168,6 +169,13 @@
         </div>
       </section>
 
+      <section id="page-clickconnect" class="module-panel">
+        <div class="page-intro"><h1>Click &amp; Connect Operations</h1><p>Review Alpha handovers, GPS verification, reward approvals and permanent notification attempt history.</p></div>
+        <div class="report-card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;"><div><h2 style="margin:0 0 5px;font-size:17px;">Alpha Handover History</h2><p style="margin:0;color:#718078;font-size:12px;">Append-only history of invitations, responses, timeouts and promotions.</p></div><button class="top-btn" onclick="loadClickConnectOperations()" style="background:#1f7a4d;color:white;border:0;">Refresh</button></div><div id="cc-handover-history" style="margin-top:14px;"><p class="loading-text">Loading history…</p></div></div>
+        <div class="report-card"><h2 style="margin:0 0 5px;font-size:17px;">GPS Verification &amp; Reward Approval</h2><p style="margin:0 0 14px;color:#718078;font-size:12px;">Requires every accepted participant to confirm; all pairwise distances must be within 200m and confirmations within 30 minutes. Super Admin approval is required before Buddycoins are issued.</p><div id="cc-gps-queue"><p class="loading-text">Loading meetups…</p></div></div>
+        <div class="report-card"><h2 style="margin:0 0 5px;font-size:17px;">Notification Attempt Audit</h2><p style="margin:0;color:#718078;font-size:12px;">Individual channel attempts, provider references, responses and errors.</p><div id="cc-notification-attempts" style="margin-top:14px;"><p class="loading-text">Loading attempts…</p></div></div>
+      </section>
+
       <section id="page-notifications" class="module-panel">
         <div class="page-intro"><h1>Notification Monitoring</h1><p>Track in-app, email and WhatsApp notification delivery, retries and provider responses.</p></div>
         <div class="report-card">
@@ -183,7 +191,7 @@
               <option value="">All channels</option><option value="in_app">In-app</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option>
             </select>
           </div>
-          <div id="notification-monitoring-container" style="margin-top:18px;"><p class="loading-text">Notification delivery history will appear here.</p></div>
+          <div id="notification-admin-alerts-container" style="margin-top:18px;"></div><div id="notification-monitoring-container" style="margin-top:18px;"><p class="loading-text">Notification delivery history will appear here.</p></div>
         </div>
       </section>
     </div>
@@ -238,7 +246,7 @@
     const ADMIN_PAGE_TITLES = {
         overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
-        referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', trust: 'Trust & Safety'
+        referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', clickconnect: 'Click & Connect Operations', trust: 'Trust & Safety'
     };
 
     function showAdminPage(page, clickedButton) {
@@ -261,6 +269,7 @@
         }
         if (page === 'audit') loadMemberAccountAudit();
         if (page === 'notifications') loadNotificationMonitoring();
+        if (page === 'clickconnect') loadClickConnectOperations();
         if (page === 'trust') loadIncidentReports();
         if (page === 'members') loadMembers();
     }
@@ -371,7 +380,38 @@
         })[char]);
     }
 
+    async function loadAdminNotificationFailureAlerts() {
+        const box=document.getElementById('notification-admin-alerts-container');
+        if(!box || !currentUser) return;
+        const {data,error}=await supabaseClient.from('notifications')
+          .select('id,message,created_at,is_read')
+          .eq('user_id',currentUser.id)
+          .ilike('message','%exhausted its retry attempts%')
+          .order('created_at',{ascending:false}).limit(30);
+        if(error){
+          box.innerHTML='<div class="report-card"><p style="color:#b42318;">Unable to load Admin delivery alerts: '+escapeAdminText(error.message)+'</p></div>';
+          return;
+        }
+        const alerts=data||[];
+        if(!alerts.length){box.innerHTML='';return;}
+        box.innerHTML='<div class="report-card" style="border-left:4px solid #b42318;"><div style="font-weight:800;margin-bottom:7px;">Notification delivery alerts</div>'+
+          alerts.map(a=>'<div style="padding:9px 0;border-top:1px solid #e6ece8;font-size:12px;">'+
+            '<div>'+escapeAdminText(a.message)+'</div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:6px;color:#718078;">'+
+            '<span>'+escapeAdminText(new Date(a.created_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'}))+'</span>'+
+            (a.is_read?'':'<button class="top-btn" onclick="markNotificationFailureAlertRead(\''+a.id+'\')">Mark read</button>')+
+            '</div></div>').join('')+'</div>';
+    }
+
+    async function markNotificationFailureAlertRead(id) {
+        if(!currentUser || !id) return;
+        const {error}=await supabaseClient.from('notifications').update({is_read:true})
+          .eq('id',id).eq('user_id',currentUser.id);
+        if(error){alert('Unable to mark alert as read: '+error.message);return;}
+        await loadAdminNotificationFailureAlerts();
+    }
+
     async function loadNotificationMonitoring() {
+        await loadAdminNotificationFailureAlerts();
         const container = document.getElementById('notification-monitoring-container');
         if (!container) return;
         if (!currentRole || !['admin','super_admin'].includes(currentRole)) {
@@ -389,28 +429,62 @@
             container.innerHTML = '<p style="color:#DC2626;">Unable to load notification history: ' + escapeAdminText(error.message) + '</p>';
             return;
         }
-        if (!rows || rows.length === 0) {
-            container.innerHTML = '<p class="loading-text">No notification delivery records match these filters yet.</p>';
+        const records = rows || [];
+        const counts = records.reduce((acc,row) => {
+            const key=String(row.delivery_status||'unknown').toLowerCase();
+            acc[key]=(acc[key]||0)+1;
+            if(key==='failed' && Number(row.attempts)>=Number(row.max_attempts)) acc.exhausted++;
+            return acc;
+        },{exhausted:0});
+        const metric = (label,value,color) => '<div style="background:#fff;border:1px solid #e6ece8;border-radius:10px;padding:13px;"><div style="font-size:22px;font-weight:800;color:'+color+';">'+value+'</div><div style="font-size:11px;color:#718078;">'+label+'</div></div>';
+        const summary = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin:0 0 15px;">' +
+          metric('Records shown',records.length,'#263a2e') +
+          metric('Delivered',counts.delivered||0,'#067647') +
+          metric('Pending / processing',(counts.pending||0)+(counts.processing||0),'#175cd3') +
+          metric('Failed',counts.failed||0,'#b42318') +
+          metric('Retries exhausted',counts.exhausted,'#b42318') + '</div>';
+        if (!records.length) {
+            container.innerHTML = summary + '<p class="loading-text">No notification delivery records match these filters yet.</p><div id="notification-attempt-details"></div>';
             return;
         }
         const fmt = value => value ? new Date(value).toLocaleString('en-SG', { timeZone: 'Asia/Singapore' }) : '—';
-        container.innerHTML = '<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:980px;font-size:12px;">' +
-          '<thead><tr style="text-align:left;background:#f6f8f6;"><th style="padding:11px;">Updated</th><th style="padding:11px;">Event</th><th style="padding:11px;">Recipient</th><th style="padding:11px;">Channel</th><th style="padding:11px;">Status</th><th style="padding:11px;">Attempts</th><th style="padding:11px;">Provider reference</th><th style="padding:11px;">Last error / next retry</th></tr></thead><tbody>' +
-          rows.map(row => {
+        container.innerHTML = summary + '<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:1080px;font-size:12px;">' +
+          '<thead><tr style="text-align:left;background:#f6f8f6;"><th style="padding:11px;">Updated</th><th style="padding:11px;">Event</th><th style="padding:11px;">Recipient</th><th style="padding:11px;">Channel</th><th style="padding:11px;">Status</th><th style="padding:11px;">Attempts</th><th style="padding:11px;">Provider reference</th><th style="padding:11px;">Last error / next retry</th><th style="padding:11px;">History</th></tr></thead><tbody>' +
+          records.map(row => {
             const statusLabel = String(row.delivery_status || 'unknown').replaceAll('_',' ');
-            const statusColor = row.delivery_status === 'failed' ? '#b42318' : row.delivery_status === 'delivered' ? '#067647' : row.delivery_status === 'accepted' ? '#175cd3' : '#667085';
+            const exhausted = row.delivery_status === 'failed' && Number(row.attempts) >= Number(row.max_attempts);
+            const statusColor = exhausted || row.delivery_status === 'failed' ? '#b42318' : row.delivery_status === 'delivered' ? '#067647' : row.delivery_status === 'accepted' ? '#175cd3' : '#667085';
             const retry = row.next_attempt_at && ['pending','failed'].includes(row.delivery_status) ? '<div style="margin-top:4px;color:#667085;">Next attempt: ' + escapeAdminText(fmt(row.next_attempt_at)) + '</div>' : '';
             return '<tr style="border-top:1px solid #e6ece8;">' +
               '<td style="padding:11px;white-space:nowrap;">' + escapeAdminText(fmt(row.updated_at)) + '</td>' +
               '<td style="padding:11px;">' + escapeAdminText(row.event_key) + '</td>' +
               '<td style="padding:11px;">' + escapeAdminText(row.recipient_name) + '</td>' +
               '<td style="padding:11px;">' + escapeAdminText(row.channel) + '</td>' +
-              '<td style="padding:11px;color:' + statusColor + ';font-weight:700;text-transform:capitalize;">' + escapeAdminText(statusLabel) + '</td>' +
+              '<td style="padding:11px;color:' + statusColor + ';font-weight:700;text-transform:capitalize;">' + escapeAdminText(statusLabel) + (exhausted?' · RETRIES EXHAUSTED':'') + '</td>' +
               '<td style="padding:11px;white-space:nowrap;">' + escapeAdminText(row.attempts) + ' / ' + escapeAdminText(row.max_attempts) + '</td>' +
               '<td style="padding:11px;max-width:180px;overflow-wrap:anywhere;">' + escapeAdminText(row.provider_message_id || row.provider_status || '—') + '</td>' +
-              '<td style="padding:11px;min-width:200px;">' + escapeAdminText(row.last_error || '—') + retry + '</td></tr>';
+              '<td style="padding:11px;min-width:200px;">' + escapeAdminText(row.last_error || '—') + retry + '</td>' +
+              '<td style="padding:11px;"><button class="top-btn" onclick="loadNotificationAttemptDetails(\''+row.delivery_id+'\')">View attempts</button></td></tr>';
           }).join('') +
-          '</tbody></table></div><p style="margin-top:10px;color:#718078;font-size:11px;">Showing ' + rows.length + ' most recent matching delivery records.</p>';
+          '</tbody></table></div><p style="margin-top:10px;color:#718078;font-size:11px;">Showing ' + records.length + ' most recent matching delivery records. Summary reflects the current filters and latest 200 records.</p><div id="notification-attempt-details" style="margin-top:14px;"></div>';
+    }
+
+    async function loadNotificationAttemptDetails(deliveryId) {
+        const box=document.getElementById('notification-attempt-details');
+        if(!box || !deliveryId) return;
+        box.innerHTML='<p class="loading-text">Loading delivery attempts…</p>';
+        const {data,error}=await supabaseClient.rpc('admin_list_notification_attempt_history',{
+            p_delivery_id:deliveryId,p_limit:100
+        });
+        if(error){
+            box.innerHTML='<div class="report-card"><p style="color:#b42318;">Unable to load attempt history: '+escapeAdminText(error.message)+'</p></div>';
+            return;
+        }
+        const rows=data||[];
+        box.innerHTML='<div class="report-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;"><strong>Individual delivery attempts</strong><span style="font-size:11px;color:#718078;">Delivery '+escapeAdminText(deliveryId)+'</span></div>'+
+          (rows.length?'<div class="table-wrap" style="margin-top:10px;"><table style="width:100%;border-collapse:collapse;min-width:760px;font-size:12px;"><thead><tr><th>Started</th><th>Attempt</th><th>Channel</th><th>Outcome</th><th>Provider reference</th><th>Provider status</th><th>Error</th></tr></thead><tbody>'+
+          rows.map(r=>'<tr style="border-top:1px solid #e6ece8;"><td style="padding:9px;">'+escapeAdminText(new Date(r.started_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'}))+'</td><td style="padding:9px;">'+escapeAdminText(r.attempt_number)+'</td><td style="padding:9px;">'+escapeAdminText(r.channel)+'</td><td style="padding:9px;">'+escapeAdminText(r.outcome)+'</td><td style="padding:9px;overflow-wrap:anywhere;">'+escapeAdminText(r.provider_message_id||'—')+'</td><td style="padding:9px;">'+escapeAdminText(r.provider_status||'—')+'</td><td style="padding:9px;">'+escapeAdminText(r.error_message||'—')+'</td></tr>').join('')+
+          '</tbody></table></div>':'<p class="loading-text" style="margin-top:10px;">No individual attempts have been recorded for this delivery.</p>')+'</div>';
     }
 
     async function loadMemberAccountAudit() {
@@ -996,7 +1070,7 @@ const { data: members, error } = await supabaseClient
                 p_user_id: userId, p_amount: 20, p_type: 'map_report', p_ref_id: reportId
             });
             if (tokenError) alert("Error awarding tokens: " + tokenError.message);
-            else if (data && data.success) alert("✅ Report approved and 20 Buddycoins awarded!");
+            else if (data && data.success) alert("✅ Report approved and 30 Buddycoins awarded!");
             else if (data && !data.success) alert("Report approved, but tokens not awarded: " + data.message);
         }
         loadReports();
@@ -1067,6 +1141,48 @@ const { data: members, error } = await supabaseClient
 
         loadBookings();
     }
+
+
+    // =====================================================================
+    // CLICK & CONNECT — LATEST MEETUP OPERATIONS
+    // =====================================================================
+    function ccEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    async function loadClickConnectOperations(){
+      await Promise.all([loadCCHandoverHistory(),loadCCGpsQueue(),loadCCNotificationAttempts()]);
+    }
+    async function loadCCHandoverHistory(){
+      const box=document.getElementById('cc-handover-history'); if(!box)return;
+      const {data,error}=await supabaseClient.rpc('admin_list_click_connect_alpha_handover_history',{p_meetup_id:null,p_limit:100});
+      if(error){box.innerHTML='<p style="color:#b42318;">'+ccEsc(error.message)+'</p>';return;}
+      if(!data?.length){box.innerHTML='<p class="loading-text">No handover events recorded yet.</p>';return;}
+      box.innerHTML='<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:900px;font-size:12px;"><thead><tr><th>Time</th><th>Meetup</th><th>Handover</th><th>Event</th><th>Candidate</th><th>Order</th><th>Expiry</th></tr></thead><tbody>'+data.map(r=>'<tr><td>'+ccEsc(new Date(r.created_at).toLocaleString())+'</td><td>'+ccEsc(r.meetup_id)+'</td><td>'+ccEsc(r.handover_id)+'</td><td>'+ccEsc(r.event_type.replaceAll('_',' '))+'</td><td>'+ccEsc(r.candidate_user_id||'—')+'</td><td>'+ccEsc(r.invitation_order||'—')+'</td><td>'+ccEsc(r.invitation_expires_at?new Date(r.invitation_expires_at).toLocaleString():'—')+'</td></tr>').join('')+'</tbody></table></div>';
+    }
+    async function loadCCGpsQueue(){
+      const box=document.getElementById('cc-gps-queue'); if(!box)return;
+      const {data,error}=await supabaseClient.rpc('admin_list_click_connect_meetup_approvals',{p_limit:100});
+      if(error){box.innerHTML='<p style="color:#b42318;">'+ccEsc(error.message)+'</p>';return;}
+      if(!data?.length){box.innerHTML='<p class="loading-text">No open meetups awaiting GPS verification or approval.</p>';return;}
+      box.innerHTML='<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:900px;font-size:12px;"><thead><tr><th>Meetup</th><th>Created</th><th>Participants</th><th>GPS</th><th>Max distance</th><th>Time window</th><th>Action</th></tr></thead><tbody>'+data.map(r=>{
+        const verified=r.gps_status==='verified'&&Number(r.maximum_pairwise_distance_m)<=200&&Number(r.confirmation_window_minutes)<=30&&r.confirmed_count===r.participant_count;
+        return '<tr><td>'+ccEsc(r.meetup_id)+'</td><td>'+ccEsc(new Date(r.created_at).toLocaleString())+'</td><td>'+r.confirmed_count+'/'+r.participant_count+'</td><td>'+ccEsc(r.gps_status)+'</td><td>'+ccEsc(r.maximum_pairwise_distance_m==null?'—':Number(r.maximum_pairwise_distance_m).toFixed(1)+' m')+'</td><td>'+ccEsc(r.confirmation_window_minutes==null?'—':Number(r.confirmation_window_minutes).toFixed(1)+' min')+'</td><td>'+(verified?'<button class="btn-approve" onclick="approveLatestClickConnectMeetup(\''+r.meetup_id+'\')">Approve &amp; award</button>':'<span style="color:#9b6a12;font-weight:700;">Not eligible</span>')+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
+    }
+    async function approveLatestClickConnectMeetup(id){
+      if(!confirm('Approve this GPS-verified meetup? The Alpha receives 100 Buddycoins and each accepted Seeker receives 50.'))return;
+      const {data,error}=await supabaseClient.rpc('admin_approve_click_connect_meetup',{p_meetup_id:id});
+      if(error){alert('Approval failed: '+error.message);return;}
+      if(!data?.success){alert(data?.message||'Approval was not completed.');return;}
+      alert(data.message+' Total awarded: '+data.total_reward+' Buddycoins.');
+      await loadClickConnectOperations();
+    }
+    async function loadCCNotificationAttempts(){
+      const box=document.getElementById('cc-notification-attempts'); if(!box)return;
+      const {data,error}=await supabaseClient.rpc('admin_list_notification_attempt_history',{p_delivery_id:null,p_limit:100});
+      if(error){box.innerHTML='<p style="color:#b42318;">'+ccEsc(error.message)+'</p>';return;}
+      if(!data?.length){box.innerHTML='<p class="loading-text">No individual notification attempts recorded yet.</p>';return;}
+      box.innerHTML='<div class="table-wrap"><table style="width:100%;border-collapse:collapse;min-width:900px;font-size:12px;"><thead><tr><th>Time</th><th>Channel</th><th>Attempt</th><th>Outcome</th><th>Provider ref</th><th>Provider status</th><th>Error</th></tr></thead><tbody>'+data.map(r=>'<tr><td>'+ccEsc(new Date(r.started_at).toLocaleString())+'</td><td>'+ccEsc(r.channel)+'</td><td>'+r.attempt_number+'</td><td>'+ccEsc(r.outcome)+'</td><td>'+ccEsc(r.provider_message_id||'—')+'</td><td>'+ccEsc(r.provider_status||'—')+'</td><td>'+ccEsc(r.error_message||'—')+'</td></tr>').join('')+'</tbody></table></div>';
+    }
+
 
     init();
 
