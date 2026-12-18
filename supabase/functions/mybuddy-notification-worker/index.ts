@@ -86,6 +86,13 @@ Deno.serve(async (req: Request) => {
       if (existing && ["accepted","delivered"].includes(existing.status)) { delivered++; continue; }
       const attempt = Number(existing?.attempts ?? 0) + 1;
       const maxAttempts = Number(existing?.max_attempts ?? 5);
+      // Never exceed a channel's own retry limit, even if another required
+      // channel causes the parent job to be claimed again.
+      if (existing?.status === "failed" && Number(existing.attempts ?? 0) >= maxAttempts) {
+        if (requirement === "required") requiredFailed = true;
+        failed++;
+        continue;
+      }
       let activeDeliveryId = existing?.id ?? null;
       if (activeDeliveryId) {
         await db.from("notification_deliveries").update({ status: "processing", attempts: attempt, claimed_at: new Date().toISOString(), claimed_until: new Date(Date.now()+180000).toISOString(), last_error: null, updated_at: new Date().toISOString() }).eq("id", activeDeliveryId);
@@ -152,9 +159,14 @@ Deno.serve(async (req: Request) => {
         next_attempt_at: ok || attempt >= maxAttempts ? now : new Date(Date.now()+retryDelay(attempt)).toISOString(),
         claimed_at: null, claimed_until: null, claim_token: null, updated_at: now
       };
-      await db.from("notification_deliveries").update(update).eq("job_id", job.job_id).eq("channel", channel);
+      const { error: deliveryUpdateError } = await db.from("notification_deliveries")
+        .update(update).eq("job_id", job.job_id).eq("channel", channel);
+      if (deliveryUpdateError) {
+        console.error("Notification delivery state update failed:", deliveryUpdateError.message);
+        if (requirement === "required") requiredFailed = true;
+      }
       if (activeDeliveryId) {
-        await db.from("notification_delivery_attempts").insert({
+        const { error: attemptAuditError } = await db.from("notification_delivery_attempts").insert({
           delivery_id: activeDeliveryId, job_id: job.job_id, attempt_number: attempt, channel,
           outcome: ok ? (channel === "in_app" ? "delivered" : "accepted") : "failed",
           provider_message_id: providerId,
@@ -163,7 +175,10 @@ Deno.serve(async (req: Request) => {
           response_metadata: {},
           started_at: new Date(Date.now() - 1).toISOString(),
           completed_at: now
-        }).then(({ error }) => { if (error) console.error("Notification attempt audit insert failed:", error.message); });
+        });
+        if (attemptAuditError) {
+          console.error("Notification attempt audit insert failed:", attemptAuditError.message);
+        }
       }
       if (ok) delivered++; else { failed++; if (requirement === "required") requiredFailed = true; }
     }
