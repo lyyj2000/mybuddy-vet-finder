@@ -479,11 +479,11 @@
   });
 
   window.showTokenInfo = function() {
-    showCustomAlert("🪙 MyBuddy Buddycoins", `Earn Buddycoins:\n\n🐾 Host a verified Click & Connect meetup (+100)\n🐾 Join a verified Click & Connect meetup (+50)\n🤝 Refer a friend (+50)\n📅 Complete an eligible booking (+20; maximum 10 per month)\n💬 Submit an approved community contribution (+20)\n\nMeetup rewards are credited only after both participants confirm GPS and an Admin approves the meetup.\n\nRedeem Buddycoins for:\n🎁 Pet treats & toys\n⭐️ Premium features\n🎟️ Event discounts\n\nReach ${TOKEN_THRESHOLD} Buddycoins or invite 3 friends to upgrade your pet to Silver for FREE!`, "Let's Go!");
+    showCustomAlert("🪙 MyBuddy Buddycoins", `Earn Buddycoins:\n\n🐾 Host a verified Click & Connect meetup (+100)\n🐾 Join a verified Click & Connect meetup (+50)\n🤝 Refer a friend (+50)\n📅 Complete an eligible booking (+20; maximum 10 per month)\n💬 Submit an approved community contribution (+20)\n\nMeetup rewards are credited only after both participants confirm GPS and an Admin approves the meetup.\n\nRedeem Buddycoins for:\n🎁 Pet treats & toys\n⭐️ Premium features\n🎟️ Event discounts\n\nSilver is the default membership. Buddycoins are separate from your lifetime membership.`, "Let's Go!");
   };
 
   window.showSecretaryInfo = function() {
-    showCustomAlert("What is the Pet Secretary? 📋", `It is your pet's personal assistant! Upgrading to Silver unlocks:\n\n🧮 Health Calculators\n✈️ Travel Checklists\n⏰ Smart Reminders\n💊 Daily Trackers\n\nHow to unlock for FREE:\nEarn ${TOKEN_THRESHOLD} tokens by engaging on the map OR invite 3 friends!`, "Got It!");
+    showCustomAlert("What is the Pet Secretary? 📋", `It is your pet's personal assistant! Silver membership includes:\n\n🧮 Health Calculators\n✈️ Travel Checklists\n⏰ Smart Reminders\n💊 Daily Trackers\n\nEligible premium tools may also offer temporary Buddycoin passes.`, "Got It!");
   };
 
   // =====================================================================
@@ -1094,21 +1094,11 @@ async function submitLostReport(petId) {
 
     let upgradeBtnHTML = '';
     if (key === 'red') {
-      const tokens = clamp(num(window.userProfile && window.userProfile.tokens, 0), 0, TOKEN_THRESHOLD);
-      const referrals = clamp(num(window.userProfile && window.userProfile.referral_count, 0), 0, 3);
         upgradeBtnHTML = `
         <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:12px; margin-bottom:8px; font-family:Arial, sans-serif;">
           <div style="text-align:center; font-weight:800; color:#388E3C; font-size:14px; margin-bottom:4px;">🔓 Unlock the Pet Secretary</div>
           <div style="text-align:center; font-size:11px; color:#64748B; margin-bottom:12px; line-height:1.4;">Get health calculators, travel checklists, and automated reminders!</div>
           <div style="text-align:center; margin-bottom:12px;"><a href="javascript:void(0)" onclick="window.showSecretaryInfo()" style="font-size:11px; font-weight:800; color:#3B82F6; text-decoration:underline;">Learn More / View Benefits</a></div>
-          
-          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;"><span>🪙 Earn ${TOKEN_THRESHOLD} Tokens</span> <span>${tokens} of ${TOKEN_THRESHOLD}</span></div>
-          <div style="width:100%; background:#E2E8F0; border-radius:99px; height:8px; margin-bottom:12px;"><div style="width:${(tokens / TOKEN_THRESHOLD) * 100}%; background:#F59E0B; height:8px; border-radius:99px;"></div></div>
-          
-          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;"><span>👥 Invite 3 Friends</span> <span>${referrals} of 3</span></div>
-          <div style="width:100%; background:#E2E8F0; border-radius:99px; height:8px; margin-bottom:12px;"><div style="width:${(referrals / 3) * 100}%; background:#3B82F6; height:8px; border-radius:99px;"></div></div>
-
-          <div style="text-align:center; margin: 10px 0; font-size: 11px; color: #64748B; font-weight: 700;">— OR —</div>
           
           <button onclick="buyPass('pet_secretary', 50)" style="width:100%; padding:8px; background:#388E3C; color:#fff; border:none; border-radius:6px; font-weight:800; font-family:'Baloo 2', cursive; cursor:pointer; margin-bottom:8px; font-size: 13px;">
             Instant Access to Pet Secretary (50 🪙 for 3 Days)
@@ -1918,8 +1908,7 @@ function restoreLostModalAfterMapPick() {
   function updateUpgradeReminder(coins) {
       const reminder = document.getElementById('upgrade-reminder');
       if (!reminder) return;
-      if (coins >= 100) { reminder.textContent = "🎉 You have unlocked Silver!"; reminder.style.color = "#10B981"; }
-      else { const needed = 100 - coins; reminder.textContent = `✨ ${needed} more Buddycoins to upgrade!`; }
+      reminder.textContent = window.userProfile?.tier ? tierLabel(window.userProfile.tier) + " membership · Lifetime" : "Membership status unavailable";
   }
 
   // =====================================================================
@@ -1973,9 +1962,9 @@ function restoreLostModalAfterMapPick() {
       if (!currentUser) return false;
       const freeFeatures = ['lost_and_found', 'base_passport'];
       if (freeFeatures.includes(featureName)) return true;
-      const userTier = window.userProfile ? window.userProfile.tier : 'Red';
-      if (userTier === 'Gold') return true;
-      if (userTier === 'Silver' && featureName === 'pet_secretary') return true;
+      const userTier = tierKey(window.userProfile?.tier);
+      if (userTier === 'gold') return true;
+      if (userTier === 'silver' && featureName === 'pet_secretary') return true;
       return false;
   }
 
