@@ -1070,7 +1070,7 @@ const { data: members, error } = await supabaseClient
                 p_user_id: userId, p_amount: 20, p_type: 'map_report', p_ref_id: reportId
             });
             if (tokenError) alert("Error awarding tokens: " + tokenError.message);
-            else if (data && data.success) alert("✅ Report approved and 20 Buddycoins awarded!");
+            else if (data && data.success) alert("✅ Report approved and 30 Buddycoins awarded!");
             else if (data && !data.success) alert("Report approved, but tokens not awarded: " + data.message);
         }
         loadReports();
@@ -1124,7 +1124,7 @@ const { data: members, error } = await supabaseClient
     }
 
     async function approveBooking(bookingId, userId, refCode) {
-        if (!confirm("Verify this booking and award 20 Buddycoins?")) return;
+        if (!confirm("Verify this booking and award 30 Buddycoins?")) return;
         
         const { data: updateData, error: updateError } = await supabaseClient.from('appointments')
             .update({ status: 'completed' }).eq('id', bookingId).select();
@@ -1133,11 +1133,11 @@ const { data: members, error } = await supabaseClient
         if (!updateData || updateData.length === 0) return alert("Security Error: Permission denied.");
         
         const { data, error: tokenError } = await supabaseClient.rpc('award_tokens', {
-            p_user_id: userId, p_amount: 20, p_type: 'vendor_booking', p_ref_id: refCode
+            p_user_id: userId, p_amount: 30, p_type: 'vendor_booking', p_ref_id: refCode
         });
 
         if (tokenError) alert("Error: " + tokenError.message);
-        else alert("Booking verified and 20 Buddycoins awarded!");
+        else alert("Booking verified and 30 Buddycoins awarded!");
 
         loadBookings();
     }
