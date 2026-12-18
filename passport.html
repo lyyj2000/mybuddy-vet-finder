@@ -370,7 +370,15 @@
 <label>Repeat<select id="care-repeat"><option value="">Once</option><option value="1">Daily</option><option value="7">Every 7 days</option><option value="30">Every 30 days</option><option value="90">Every 90 days</option><option value="365">Every 365 days</option></select></label>
 <button type="submit">Add Reminder</button>
 </form>
-<label>Show pet<select id="care-filter"><option value="">All pets</option></select></label>
+<details class="secretary-box" style="margin:12px 0"><summary><strong>Senior Pet Care Planner</strong></summary>
+<p>Build a care schedule with your vet. Senior age varies by species, breed and size. These reminders are not medical recommendations.</p>
+<form id="senior-plan-form">
+<label>Pet<select id="senior-pet" required></select></label>
+<label>Care activity<select id="senior-activity"><option>Veterinary wellness review</option><option>Weight monitoring</option><option>Mobility observation</option><option>Dental care review</option><option>Appetite and drinking review</option><option>Medication review with vet</option></select></label>
+<label>First due date<input id="senior-date" type="date" required></label>
+<label>Repeat every (days, as agreed with your vet)<input id="senior-repeat" type="number" min="1" max="3660" step="1" required></label>
+<button type="submit">Add to care calendar</button>
+</form></details><label>Show pet<select id="care-filter"><option value="">All pets</option></select></label>
 <div id="care-list" aria-live="polite"></div></section>
 <h3 style="margin-bottom:10px; color: #388E3C; font-weight: 800;">Registered Pets</h3>
     <div id="pets-list"></div>
@@ -2007,7 +2015,7 @@ function restoreLostModalAfterMapPick() {
     if(currentUser?.id!==owner)return;
     if(error){list.textContent='Unable to load pets.';return;}
     carePets=pets||[];
-    for(const id of ['care-pet','care-filter']){
+    for(const id of ['care-pet','care-filter','senior-pet']){
       const select=document.getElementById(id), previous=select.value;
       select.replaceChildren();
       if(id==='care-filter')select.add(new Option('All pets',''));
@@ -2045,6 +2053,20 @@ function restoreLostModalAfterMapPick() {
       }
     }
   }
+  document.getElementById('senior-plan-form').addEventListener('submit',async e=>{
+    e.preventDefault();if(!currentUser)return;
+    const get=id=>document.getElementById(id).value;
+    const b=e.currentTarget.querySelector('button');b.disabled=true;
+    try{
+      const pet=get('senior-pet'), days=Number(get('senior-repeat'));
+      if(!carePets.some(p=>p.id===pet)||!Number.isInteger(days)||days<1||days>3660)return;
+      const {error}=await db.from('pet_care_reminders').insert({pet_id:pet,title:get('senior-activity'),category:'senior',due_date:get('senior-date'),repeat_days:days});
+      if(error){showCustomAlert('Unable to save care plan','Please try again later.');return;}
+      document.getElementById('care-filter').value=pet;
+      await renderCareCalendar();
+      showCustomAlert('Care reminder added','Your senior care activity is now in the calendar.');
+    }finally{b.disabled=false;}
+  });
   document.getElementById('care-filter').addEventListener('change',renderCareCalendar);
   document.getElementById('care-reminder-form').addEventListener('submit',async e=>{
     e.preventDefault();if(!currentUser)return;
