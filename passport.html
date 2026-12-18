@@ -380,7 +380,7 @@
 <button type="submit">Add to care calendar</button>
 </form></details><label>Show pet<select id="care-filter"><option value="">All pets</option></select></label>
 <div id="care-list" aria-live="polite"></div></section>
-<h3 style="margin-bottom:10px; color: #388E3C; font-weight: 800;">Registered Pets</h3>
+<section class="secretary-panel"><h3>Health Trackers</h3><p>Record observations, not diagnoses. Contact your vet about concerning changes.</p><form id="health-form"><label>Pet<select id="health-pet" required></select></label><label>Date<input id="health-date" type="date" required></label><label>Weight (kg)<input id="health-weight" type="number" min="0.01" max="300" step="0.01"></label><label>appetite<select id="health-appetite"><option value="">Not recorded</option><option>usual</option><option>less</option><option>more</option><option>none</option></select></label><label>drinking<select id="health-drinking"><option value="">Not recorded</option><option>usual</option><option>less</option><option>more</option><option>none</option></select></label><label>mobility<select id="health-mobility"><option value="">Not recorded</option><option>usual</option><option>reduced</option><option>difficulty</option></select></label><label>Notes<textarea id="health-notes" maxlength="1000"></textarea></label><button type="submit">Save observation</button></form><div id="health-history" aria-live="polite"></div></section><h3 style="margin-bottom:10px; color: #388E3C; font-weight: 800;">Registered Pets</h3>
     <div id="pets-list"></div>
 
     <!-- ADD A PET ACCORDION -->
@@ -2015,7 +2015,7 @@ function restoreLostModalAfterMapPick() {
     if(currentUser?.id!==owner)return;
     if(error){list.textContent='Unable to load pets.';return;}
     carePets=pets||[];
-    for(const id of ['care-pet','care-filter','senior-pet']){
+    for(const id of ['care-pet','care-filter','senior-pet','health-pet']){
       const select=document.getElementById(id), previous=select.value;
       select.replaceChildren();
       if(id==='care-filter')select.add(new Option('All pets',''));
@@ -2024,6 +2024,7 @@ function restoreLostModalAfterMapPick() {
     }
     document.querySelector('#care-reminder-form button').disabled=!carePets.length;
     await renderCareCalendar();
+    await loadHealthHistory();
   }
   async function renderCareCalendar(){
     const list=document.getElementById('care-list');
@@ -2077,6 +2078,25 @@ function restoreLostModalAfterMapPick() {
       if(error){showCustomAlert('Unable to save reminder','Please check your details and try again.');return;}
       document.getElementById('care-title').value='';await renderCareCalendar();
     }finally{button.disabled=false;}
+  });
+
+  async function loadHealthHistory(){
+    const owner=currentUser?.id, pet=document.getElementById('health-pet').value, list=document.getElementById('health-history');
+    list.textContent='';if(!owner||!pet)return;
+    const {data,error}=await db.from('pet_health_observations').select('*').eq('pet_id',pet).order('observed_on',{ascending:false}).order('created_at',{ascending:false}).limit(100);
+    if(currentUser?.id!==owner||document.getElementById('health-pet').value!==pet)return;
+    if(error){list.textContent='Health history unavailable.';return;}
+    const weights=(data||[]).filter(r=>r.weight_kg!=null);
+    if(weights.length>=2){const p=document.createElement('p');p.textContent='Weight change between '+weights[weights.length-1].observed_on+' and '+weights[0].observed_on+': '+(Number(weights[0].weight_kg)-Number(weights[weights.length-1].weight_kg)).toFixed(2)+' kg';list.append(p);}
+    for(const row of data||[]){const card=document.createElement('div');card.className='secretary-box';const p=document.createElement('p');p.textContent=[row.observed_on,row.weight_kg!=null?row.weight_kg+' kg':null,row.appetite?'Appetite: '+row.appetite:null,row.drinking?'Drinking: '+row.drinking:null,row.mobility?'Mobility: '+row.mobility:null,row.notes].filter(Boolean).join(' · ');card.append(p);const b=document.createElement('button');b.type='button';b.textContent='Delete record';b.onclick=async()=>{if(!confirm('Delete this observation?'))return;b.disabled=true;const {error}=await db.from('pet_health_observations').delete().eq('id',row.id);if(error){b.disabled=false;showCustomAlert('Unable to delete','Please try again.');return;}await loadHealthHistory();};card.append(b);list.append(card);}
+    if(!data?.length)list.textContent='No observations recorded.';
+  }
+  document.getElementById('health-pet').addEventListener('change',loadHealthHistory);
+  document.getElementById('health-form').addEventListener('submit',async e=>{
+    e.preventDefault();if(!currentUser)return;
+    const get=k=>document.getElementById('health-'+k).value;
+    const b=e.currentTarget.querySelector('button');b.disabled=true;
+    try{const {error}=await db.from('pet_health_observations').insert({pet_id:get('pet'),observed_on:get('date'),weight_kg:get('weight')?Number(get('weight')):null,appetite:get('appetite')||null,drinking:get('drinking')||null,mobility:get('mobility')||null,notes:get('notes').trim()||null});if(error){showCustomAlert('Unable to save','Enter at least one observation and check the details.');return;}await loadHealthHistory();showCustomAlert('Saved','Health observation recorded.');}finally{b.disabled=false;}
   });
 
 checkUser();
