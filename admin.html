@@ -78,6 +78,16 @@
   .disconnect-history-controls input,.disconnect-history-controls select{font-size:13px}
 }
 @media(max-width:360px){.disconnect-history-controls{grid-template-columns:1fr}}
+/* Alpha history shares the read-only history layout. */
+.alpha-history-controls{grid-template-columns:minmax(170px,1.2fr) minmax(155px,1fr) minmax(170px,1fr) minmax(100px,.6fr)}
+.alpha-history-table{min-width:790px}
+.alpha-history-table .alpha-event-note{display:block;margin-top:5px;font-size:11px;color:#52645a;overflow-wrap:anywhere}
+.alpha-history-expiry{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:4px}
+#alpha-history-refresh{background:var(--green);color:white;border:0;white-space:nowrap}
+#alpha-history-refresh:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:900px){.alpha-history-controls{grid-template-columns:1fr 1fr}.alpha-history-controls label:first-child{grid-column:auto}}
+@media(max-width:680px){.alpha-history-controls{grid-template-columns:1fr 1fr}.alpha-history-controls label:nth-child(1),.alpha-history-controls label:nth-child(3){grid-column:1/-1}.alpha-history-table{min-width:0}}
+@media(max-width:360px){.alpha-history-controls{grid-template-columns:1fr}.alpha-history-controls label{grid-column:1/-1!important}}
 </style>
 </head>
 <body>
@@ -96,6 +106,7 @@
       <button class="nav-btn" data-page="notifications" onclick="showAdminPage('notifications',this)"><span class="nav-icon">✉</span>Notification Monitoring</button>
       <button class="nav-btn" data-page="trust" onclick="showAdminPage('trust',this)"><span class="nav-icon">🛡</span>Trust &amp; Safety</button>
       <button class="nav-btn" data-page="disconnect-history" onclick="showAdminPage('disconnect-history',this)"><span class="nav-icon">◷</span>Disconnect History</button>
+      <button class="nav-btn" data-page="alpha-history" onclick="showAdminPage('alpha-history',this)"><span class="nav-icon">↔</span>Alpha Handover History</button>
     </nav>
     <div class="nav-label">EXISTING OPERATIONS</div>
     <nav class="nav-list" aria-label="Existing operations">
@@ -200,6 +211,10 @@
           <div><h2>Disconnect &amp; Reconnect History</h2><p>Review Click &amp; Connect matching restrictions and member decisions.</p></div>
           <button class="top-btn" type="button" onclick="showAdminPage('disconnect-history')">View history</button>
         </div>
+        <div class="report-card disconnect-history-head">
+          <div><h2>Alpha Handover History</h2><p>Review cancellations, invitations, responses, promotion and final outcomes.</p></div>
+          <button class="top-btn" type="button" onclick="showAdminPage('alpha-history')">View handovers</button>
+        </div>
         <div class="report-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <div><h2 style="margin:0 0 5px;font-size:17px;">Member incident reports</h2><p style="margin:0;color:#718078;font-size:12px;">Only authorised Admins can access these reports and private evidence.</p></div>
@@ -207,6 +222,27 @@
           </div>
           <div id="incident-alerts-container" style="margin-top:16px;"></div>
           <div id="incident-reports-container" style="margin-top:18px;"><p class="loading-text">Loading reports…</p></div>
+        </div>
+      </section>
+
+      <section id="page-alpha-history" class="module-panel" aria-labelledby="alpha-history-title">
+        <div class="page-intro"><h1 id="alpha-history-title">Alpha Handover History</h1><p>Read-only audit of Alpha cancellations, eligible Seeker invitations and final meetup outcomes. Authorised Admin access only.</p></div>
+        <div class="report-card">
+          <div class="disconnect-history-head">
+            <div><h2>Handover events</h2><p>Recorded reasons, invitation order, deadlines, responses and replacements.</p></div>
+            <button class="top-btn" id="alpha-history-refresh" type="button" onclick="loadAlphaHistory()">Refresh history</button>
+          </div>
+          <div class="disconnect-history-controls alpha-history-controls">
+            <label>Search loaded records<input id="alpha-history-search" type="search" placeholder="Handover, member or event ID" autocomplete="off" oninput="renderAlphaHistory()" disabled></label>
+            <label>Event type<select id="alpha-history-type" onchange="renderAlphaHistory()" disabled>
+              <option value="">All events</option><option value="handover_started">Alpha cancelled</option><option value="candidate_invited">Invitation sent</option><option value="candidate_accepted">Accepted</option><option value="candidate_declined">Declined</option><option value="candidate_timed_out">Timed out</option><option value="candidate_skipped">No longer eligible</option><option value="alpha_promoted">New Alpha confirmed</option><option value="meetup_cancelled">Meetup cancelled</option>
+            </select></label>
+            <label>Exact meetup ID (optional)<input id="alpha-history-meetup" type="search" placeholder="Full meetup UUID" autocomplete="off" onchange="loadAlphaHistory()"></label>
+            <label>Recent events<select id="alpha-history-limit" onchange="loadAlphaHistory()"><option value="100">100</option><option value="200">200</option><option value="500">500</option></select></label>
+          </div>
+          <div class="disconnect-history-meta"><span id="alpha-history-count" role="status" aria-live="polite">History not loaded.</span><span>Singapore time (SGT)</span></div>
+          <div id="alpha-history-container" aria-busy="false"><p class="disconnect-history-empty">Select Refresh history to load events.</p></div>
+          <p class="disconnect-history-note">Events are displayed newest first. Filter by an exact meetup ID to retrieve its history, or search the loaded events by handover ID to follow one handover lifecycle. Timeout and promotion are recorded separately; these records cannot be edited here.</p>
         </div>
       </section>
 
@@ -544,6 +580,130 @@
         container.replaceChildren(wrap);
     }
 
+    // Alpha Handover audit — no mutation or approval controls in this section.
+    const alphaHistoryState={rows:[],loaded:false,limit:100,generation:0,meetup:''};
+    const ALPHA_EVENT_TYPES=Object.freeze({
+        handover_started:['Alpha cancelled','is-disconnected'],
+        candidate_invited:['Invitation sent','is-other'],
+        candidate_accepted:['Accepted','is-reconnected'],
+        candidate_declined:['Declined','is-disconnected'],
+        candidate_timed_out:['Timed out','is-kept'],
+        candidate_skipped:['No longer eligible','is-kept'],
+        alpha_promoted:['New Alpha confirmed','is-reconnected'],
+        meetup_cancelled:['Meetup cancelled','is-disconnected']
+    });
+    function alphaHistoryMessage(message,error=false){
+        const node=disconnectHistoryNode('p',error?'disconnect-history-error':'disconnect-history-empty',message);
+        if(error) node.setAttribute('role','alert');
+        document.getElementById('alpha-history-container').replaceChildren(node);
+    }
+    function alphaHistoryControls(ready,busy=false){
+        ['alpha-history-search','alpha-history-type'].forEach(id=>document.getElementById(id).disabled=!ready);
+        ['alpha-history-meetup','alpha-history-limit','alpha-history-refresh'].forEach(id=>document.getElementById(id).disabled=busy||!disconnectHistoryAllowed());
+        document.getElementById('alpha-history-refresh').textContent=busy?'Loading…':'Refresh history';
+    }
+    function clearAlphaHistory(){
+        alphaHistoryState.generation++;
+        alphaHistoryState.rows=[];
+        alphaHistoryState.loaded=false;
+        ['alpha-history-search','alpha-history-type','alpha-history-meetup'].forEach(id=>document.getElementById(id).value='');
+        document.getElementById('alpha-history-count').textContent='History not loaded.';
+        document.getElementById('alpha-history-container').setAttribute('aria-busy','false');
+        alphaHistoryMessage('Select Refresh history to load events.');
+        alphaHistoryControls(false);
+    }
+    async function loadAlphaHistory(){
+        const generation=++alphaHistoryState.generation;
+        const count=document.getElementById('alpha-history-count');
+        const container=document.getElementById('alpha-history-container');
+        alphaHistoryState.rows=[];alphaHistoryState.loaded=false;
+        container.setAttribute('aria-busy','false');
+        if(!disconnectHistoryAllowed()){
+            count.textContent='Access restricted.';alphaHistoryMessage('Sign in as an authorised Admin or Super Admin.',true);alphaHistoryControls(false);return;
+        }
+        const userId=currentUser.id;
+        const meetup=document.getElementById('alpha-history-meetup').value.trim();
+        if(meetup&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(meetup)){
+            count.textContent='Meetup ID is incomplete.';alphaHistoryMessage('Enter a complete meetup UUID, or clear the field to view recent events.',true);alphaHistoryControls(false);return;
+        }
+        const requested=Number(document.getElementById('alpha-history-limit').value);
+        const limit=[100,200,500].includes(requested)?requested:100;
+        alphaHistoryState.limit=limit;alphaHistoryState.meetup=meetup;
+        count.textContent='Loading handover history…';alphaHistoryMessage('Loading Alpha Handover events…');alphaHistoryControls(false,true);container.setAttribute('aria-busy','true');
+        const stillCurrent=()=>generation===alphaHistoryState.generation&&disconnectHistoryAllowed()&&currentUser.id===userId&&document.getElementById('page-alpha-history').classList.contains('active');
+        try{
+            const {data,error}=await supabaseClient.rpc('admin_list_click_connect_alpha_handover_history',{p_meetup_id:meetup||null,p_limit:limit});
+            if(!stillCurrent())return;
+            if(error)throw error;
+            if(!Array.isArray(data))throw new Error('Unexpected history response');
+            alphaHistoryState.rows=data.filter(row=>row&&typeof row==='object');alphaHistoryState.loaded=true;alphaHistoryControls(true);renderAlphaHistory();
+        }catch(error){
+            if(!stillCurrent())return;
+            count.textContent='History unavailable.';
+            const code=String(error?.code||''),msg=String(error?.message||'');
+            alphaHistoryMessage(code==='PGRST202'||code==='42883'?'The Alpha Handover History RPC is not available on this database. Check the development migration and refresh.':
+                code==='42501'||/admin access required|permission denied|not authorised/i.test(msg)?'Access denied. Only authorised Admins can view these records.':
+                'Unable to load handover history. Check your connection and refresh.',true);
+            alphaHistoryControls(false);
+        }finally{if(stillCurrent())container.setAttribute('aria-busy','false');}
+    }
+    function alphaHistoryDate(value){
+        const date=value?new Date(value):null;
+        return date&&Number.isFinite(date.getTime())?disconnectDateFormat.format(date)+' '+disconnectTimeFormat.format(date):'Not recorded';
+    }
+    function alphaHistoryDetails(row){
+        const box=disconnectHistoryNode('details');
+        box.append(disconnectHistoryNode('summary','','View record'));
+        const dl=disconnectHistoryNode('dl');
+        for(const [label,value] of [
+          ['Event ID',row.id],['Handover ID',row.handover_id],['Meetup ID',row.meetup_id],
+          ['Original Alpha ID',row.original_alpha_user_id],['Actor ID',row.actor_user_id||'System'],
+          ['Candidate / replacement ID',row.candidate_user_id],['Invitation order',row.invitation_order],
+          ['Invitation expiry (SGT)',row.invitation_expires_at?alphaHistoryDate(row.invitation_expires_at):null],
+          ['Recorded at (UTC)',row.created_at],['Recorded reason',row.event_payload?.reason],
+          ['Accepted participant count',row.event_payload?.participant_count],
+          ['Invalidated GPS confirmations',row.event_payload?.gps_confirmations_invalidated],
+          ['Notification dedupe reference',row.dedupe_key]
+        ]){
+          dl.append(disconnectHistoryNode('dt','',label),disconnectHistoryNode('dd','disconnect-history-ref',value??'Not recorded'));
+        }
+        box.append(dl);return box;
+    }
+    function renderAlphaHistory(){
+        if(!disconnectHistoryAllowed()||!alphaHistoryState.loaded)return;
+        const all=alphaHistoryState.rows;
+        const filter=document.getElementById('alpha-history-type').value;
+        const term=document.getElementById('alpha-history-search').value.trim().toLowerCase();
+        const rows=all.filter(row=>(!filter||row.event_type===filter)&&(!term||[
+          row.id,row.handover_id,row.meetup_id,row.original_alpha_user_id,row.actor_user_id,row.candidate_user_id,row.event_payload?.reason
+        ].some(value=>String(value??'').toLowerCase().includes(term))));
+        document.getElementById('alpha-history-count').textContent='Showing '+rows.length+' of '+all.length+' loaded events'+(all.length>=alphaHistoryState.limit?' · latest '+alphaHistoryState.limit+' only':'')+(alphaHistoryState.meetup?' · selected meetup':'');
+        if(!all.length){alphaHistoryMessage('No Alpha Handover events have been recorded for this selection.');return;}
+        if(!rows.length){alphaHistoryMessage('No loaded events match your filters.');return;}
+        const wrap=disconnectHistoryNode('div','disconnect-history-table-wrap');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Read-only Alpha Handover history');
+        const table=disconnectHistoryNode('table','disconnect-history-table alpha-history-table');table.setAttribute('aria-label','Alpha Handover events');
+        const header=table.createTHead().insertRow();
+        const headings=['Recorded at (SGT)','Event / reason','Original Alpha','Invited / new Alpha','Invitation / expiry (SGT)','Meetup / details'];
+        const widths=['15%','24%','14%','14%','16%','17%'];
+        headings.forEach((label,i)=>{const th=disconnectHistoryNode('th','',label);th.scope='col';th.style.width=widths[i];header.append(th);});
+        const body=table.createTBody();
+        for(const row of rows){
+            const tr=body.insertRow();
+            const cell=(i,node)=>{const td=tr.insertCell();td.dataset.label=headings[i];td.append(node);};
+            const when=disconnectHistoryNode('span');
+            const date=row.created_at?new Date(row.created_at):null;
+            if(date&&Number.isFinite(date.getTime())){const time=disconnectHistoryNode('time');time.dateTime=date.toISOString();time.append(disconnectHistoryNode('span','disconnect-history-date',disconnectDateFormat.format(date)),disconnectHistoryNode('span','disconnect-history-time',disconnectTimeFormat.format(date)));when.append(time);}else when.textContent='Not recorded';
+            const type=Object.hasOwn(ALPHA_EVENT_TYPES,row.event_type)?ALPHA_EVENT_TYPES[row.event_type]:['Other recorded event','is-other'];
+            const event=disconnectHistoryNode('span');event.append(disconnectHistoryNode('span','disconnect-history-action '+type[1],type[0]));
+            if(row.event_payload?.reason)event.append(disconnectHistoryNode('span','alpha-event-note',row.event_payload.reason));
+            const invite=disconnectHistoryNode('span','',row.invitation_order?'Invitation #'+row.invitation_order:'—');
+            if(row.invitation_expires_at)invite.append(disconnectHistoryNode('span','alpha-history-expiry',alphaHistoryDate(row.invitation_expires_at)));
+            const detail=disconnectHistoryNode('div');detail.append(disconnectHistoryRef(row.meetup_id),alphaHistoryDetails(row));
+            cell(0,when);cell(1,event);cell(2,disconnectHistoryRef(row.original_alpha_user_id));cell(3,disconnectHistoryRef(row.candidate_user_id));cell(4,invite);cell(5,detail);
+        }
+        wrap.append(table);document.getElementById('alpha-history-container').replaceChildren(wrap);
+    }
+
     // Clear sensitive history immediately if another tab signs out or switches
     // the authenticated account; never store history rows in localStorage.
     supabaseClient.auth.onAuthStateChange((event, session) => {
@@ -551,6 +711,7 @@
             currentUser = null;
             currentRole = null;
             clearDisconnectHistory();
+            clearAlphaHistory();
             document.getElementById('dashboard-content').classList.add('hidden');
             document.getElementById('auth-warning').classList.remove('hidden');
         }
@@ -582,6 +743,7 @@
     const ADMIN_PAGE_TITLES = {
         overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
+        'alpha-history': 'Alpha Handover History',
         'disconnect-history': 'Disconnect & Reconnect History',
         referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', trust: 'Trust & Safety'
     };
@@ -609,6 +771,8 @@
         if (page === 'trust') loadIncidentReports();
         if (page === 'disconnect-history') loadDisconnectHistory();
         else clearDisconnectHistory();
+        if (page === 'alpha-history') loadAlphaHistory();
+        else clearAlphaHistory();
         if (page === 'members') loadMembers();
     }
 
@@ -635,6 +799,7 @@
             }
             setAdminWorkspace(data.user, role);
             if (window.location.hash === '#disconnect-history') showAdminPage('disconnect-history');
+            if (window.location.hash === '#alpha-history') showAdminPage('alpha-history');
         } catch (err) {
             message.textContent = err.message || 'Unable to sign in.';
         } finally {
@@ -645,6 +810,7 @@
 
     async function adminLogout() {
         clearDisconnectHistory();
+        clearAlphaHistory();
         currentUser = null;
         currentRole = null;
         await supabaseClient.auth.signOut();
@@ -674,7 +840,7 @@
                 return;
             }
             setAdminWorkspace(session.user, role);
-            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust','disconnect-history'];
+            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust','disconnect-history','alpha-history'];
             let requestedPage = (window.location.hash || '').replace('#', '');
             if (!allowedPages.includes(requestedPage)) {
                 try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
