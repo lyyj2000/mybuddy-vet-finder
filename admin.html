@@ -1112,7 +1112,7 @@ const { data: members, error } = await supabaseClient
             html += '<td style="padding: 8px;">';
             
             if (!showHistory) {
-                html += `<button class="btn-approve" style="padding: 4px 8px; font-size: 11px;" onclick="approveBooking('${b.id}', '${b.user_id}', '${b.reference_code}')">✅ Verify & Award 20 🪙</button>`;
+                html += `<button class="btn-approve" style="padding: 4px 8px; font-size: 11px;" onclick="approveBooking('${b.id}', '${b.user_id}', '${b.reference_code}')">✅ Verify & Award 30 🪙</button>`;
             } else {
                 html += `<span style="font-weight: 800; color: #10B981; font-size: 11px; text-transform: uppercase;">${b.status}</span>`;
             }
