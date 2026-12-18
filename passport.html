@@ -360,7 +360,19 @@
         <div id="my-reports-list"></div>
     </div>
 
-    <h3 style="margin-bottom:10px; color: #388E3C; font-weight: 800;">Registered Pets</h3>
+    <section class="secretary-panel" id="care-calendar" style="margin-bottom:20px">
+<h3>Smart Calendar &amp; Reminders</h3>
+<form id="care-reminder-form">
+<label>Pet<select id="care-pet" required></select></label>
+<label>Reminder<input id="care-title" maxlength="120" required placeholder="e.g. Annual check-up"></label>
+<label>Category<select id="care-category"><option value="vaccination">vaccination</option><option value="checkup">checkup</option><option value="medication">medication</option><option value="parasite">parasite</option><option value="grooming">grooming</option><option value="dental">dental</option><option value="weight">weight</option><option value="insurance">insurance</option><option value="senior">senior</option><option value="custom">custom</option></select></label>
+<label>Due date<input type="date" id="care-date" required></label>
+<label>Repeat<select id="care-repeat"><option value="">Once</option><option value="1">Daily</option><option value="7">Every 7 days</option><option value="30">Every 30 days</option><option value="90">Every 90 days</option><option value="365">Every 365 days</option></select></label>
+<button type="submit">Add Reminder</button>
+</form>
+<label>Show pet<select id="care-filter"><option value="">All pets</option></select></label>
+<div id="care-list" aria-live="polite"></div></section>
+<h3 style="margin-bottom:10px; color: #388E3C; font-weight: 800;">Registered Pets</h3>
     <div id="pets-list"></div>
 
     <!-- ADD A PET ACCORDION -->
@@ -770,6 +782,7 @@
 
     await claimPendingReferral(); 
     await loadPets(); 
+    await loadCareCalendar();
     await loadMyReports(); 
     await loadConnectionRequests(); 
     await loadPrivateFeedbackAndPreferences();
@@ -1984,6 +1997,65 @@ function restoreLostModalAfterMapPick() {
   }
 
 
+ 
+  let carePets = [];
+  async function loadCareCalendar() {
+    if (!currentUser) return;
+    const list = document.getElementById('care-list');
+    const owner = currentUser.id;
+    const {data:pets,error} = await db.from('pets').select('id,name').eq('owner_id',owner);
+    if(currentUser?.id!==owner)return;
+    if(error){list.textContent='Unable to load pets.';return;}
+    carePets=pets||[];
+    for(const id of ['care-pet','care-filter']){
+      const select=document.getElementById(id), previous=select.value;
+      select.replaceChildren();
+      if(id==='care-filter')select.add(new Option('All pets',''));
+      for(const p of carePets)select.add(new Option(p.name,p.id));
+      if([...select.options].some(o=>o.value===previous))select.value=previous;
+    }
+    document.querySelector('#care-reminder-form button').disabled=!carePets.length;
+    await renderCareCalendar();
+  }
+  async function renderCareCalendar(){
+    const list=document.getElementById('care-list');
+    const owner=currentUser?.id;
+    if(!owner)return;
+    list.textContent='Loading reminders…';
+    if(!carePets.length){list.textContent='Register a pet to add reminders.';return;}
+    let q=db.from('pet_care_reminders').select('id,pet_id,title,category,due_date,repeat_days,completed_at').in('pet_id',carePets.map(p=>p.id)).order('due_date').limit(500);
+    const filter=document.getElementById('care-filter').value;
+    if(filter)q=q.eq('pet_id',filter);
+    const {data,error}=await q;
+    if(currentUser?.id!==owner)return;
+    if(error){list.textContent='Calendar unavailable. Please try again later.';return;}
+    list.replaceChildren();
+    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    for(const completed of [false,true]){
+      const heading=document.createElement('h4');heading.textContent=completed?'Completion history':'Upcoming & overdue';list.append(heading);
+      const rows=(data||[]).filter(x=>Boolean(x.completed_at)===completed);
+      if(!rows.length){const p=document.createElement('p');p.textContent='No reminders.';list.append(p);}
+      for(const row of rows){
+        const card=document.createElement('div');card.className='secretary-box';
+        const title=document.createElement('strong');title.textContent=row.title;
+        const detail=document.createElement('p');detail.textContent=(carePets.find(p=>p.id===row.pet_id)?.name||'Pet')+' · '+row.due_date+(completed?' · Completed':row.due_date<today?' · Overdue':'')+(row.repeat_days?' · Every '+row.repeat_days+' days':'');
+        card.append(title,detail);
+        if(!completed){const b=document.createElement('button');b.type='button';b.textContent='Mark complete';b.onclick=async()=>{b.disabled=true;const {data:updated,error}=await db.from('pet_care_reminders').update({completed_at:new Date().toISOString()}).eq('id',row.id).is('completed_at',null).select('id');if(error||!updated?.length){b.disabled=false;showCustomAlert('Unable to complete','Please refresh and try again.');return;}await renderCareCalendar();};card.append(b);}
+        list.append(card);
+      }
+    }
+  }
+  document.getElementById('care-filter').addEventListener('change',renderCareCalendar);
+  document.getElementById('care-reminder-form').addEventListener('submit',async e=>{
+    e.preventDefault();if(!currentUser)return;
+    const get=id=>document.getElementById(id).value;
+    const button=e.currentTarget.querySelector('button');button.disabled=true;
+    try{
+      const {error}=await db.from('pet_care_reminders').insert({pet_id:get('care-pet'),title:get('care-title').trim(),category:get('care-category'),due_date:get('care-date'),repeat_days:Number(get('care-repeat'))||null});
+      if(error){showCustomAlert('Unable to save reminder','Please check your details and try again.');return;}
+      document.getElementById('care-title').value='';await renderCareCalendar();
+    }finally{button.disabled=false;}
+  });
 
 checkUser();
 
