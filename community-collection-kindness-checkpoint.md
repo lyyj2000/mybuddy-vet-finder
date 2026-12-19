@@ -14,7 +14,7 @@
 
 ## Buddycoin integration
 - Separate evidence-bound award RPC, existing community_rewards and token_transactions, profile wallet/lifetime balances, atomic transaction, one unique award per nomination and reference, recipient advisory lock, Singapore calendar monthly cap, Super Admin approval + audit reason, independent review, active account and safety guard.
-- New policy disabled with amount and monthly cap NULL. No direct API mutation. No reward amount or cap assumed. Existing generic award_tokens() unchanged. No Buddycoin is issued on thanks or recognition approval; separate award action only when policy enabled. Award policy must be agreed and explicitly configured prior to launch.
+- Jimmy confirmed 20 Buddycoins per approved kindness nomination, maximum 5 awards per recipient per Singapore calendar month (100 Buddycoins maximum). Policy now configured in Supabase but disabled pending consolidated testing. No direct API mutation. Existing generic award_tokens() unchanged. No Buddycoin is issued on thanks or recognition approval; separate award action only when policy enabled. Award policy must be agreed and explicitly configured prior to launch.
 
 ## Verification
 - Three migrations succeeded, new private tables have RLS and no direct anonymous/authenticated table access. All new client RPCs deny anonymous execute; login, scope, and role checks enforced in body; security-definer functions fixed search_path.
@@ -24,4 +24,7 @@
 - Still need end-to-end testing using actual controlled test members, including FCFS promotion/concurrency, blocked conversation access and refresh, one-time/deduplication positive cases, recognition and payout using disabled/in-test policy. AI, launch disclaimer and new sharing notifications remain disabled.
 
 ## Upcoming
-Agree reward amount and monthly award cap; retain staged until consolidated testing. Then Adoption, Rescue & Welfare, Guide & Assistance Dogs, Pet Stories, MyBuddy Gives Back (5% confirmed), front-page newsletter/editorial integration. Public kindness recognition requires explicit consent workflow, no automatic publication.
+Reward amount and monthly cap agreed and configured; retain disabled until consolidated testing. Then Adoption, Rescue & Welfare, Guide & Assistance Dogs, Pet Stories, MyBuddy Gives Back (5% confirmed), front-page newsletter/editorial integration. Public kindness recognition requires explicit consent workflow, no automatic publication.
+
+## Reward-policy confirmation — 19 December 2026 SGT
+- Migration `community_confirm_kindness_reward_20_cap_5` applied: 20 Buddycoins, 5 awards/month, enabled=false. Verified zero sharing-kindness ledger/reward records. Development UI shows configured values and disabled status. No payout was made.
