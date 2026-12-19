@@ -1,0 +1,9 @@
+# MyBuddy Pet Stories — development checkpoint, 20 Dec 2026 (SGT)
+- Dedicated Pet Stories page on development branch; green MyBuddy theme retained. **PLEASE SHARE YOURS** is displayed in the heading and after each story.
+- Public anonymous member stories, optional 0–3 photos; carousel; 120-character title, 3,000-character body, 5 topics including memorials.
+- Private WebP bucket (512,000 bytes/photo, 1,200 pixels max dimension); service-only structural validation using Edge Function; no metadata/animation/unknown chunks. Member uploads are create-only at immutable story/revision/position paths. Semantic photo relevance and welfare are independently reviewed by an Admin; external AI not enabled for Pet Stories.
+- Active account/consent checks; maximum three draft/pending/changes-requested submissions; ten draft revisions per rolling day (storage/queue safety). Revised published content is hidden until a new approval. Each revision requires choosing photos again. No automatic Buddycoin award.
+- Independent approval, exact revision, immutable published text and photo paths for private reports, author withdrawal, report conflicts and private moderation log. Author account name not displayed; previously issued signed links expire after 60 seconds, and saved copies cannot be recalled.
+- Database migration and validation Edge Function deployed; JS syntax check passed. Transactional smoke test passed missing-photo rejection, pending privacy, nonadmin rejection, stale review, approve, withdraw, self-approval; no test stories retained. Verified RLS and direct table grants.
+- Outstanding: real authenticated member photo upload, signed links, content review and report test in browser; orphan/obsolete photo retention cleanup (do not delete moderation evidence without retention policy); notification and unified Admin/dashboard integration; AI photo relevance screening, no automatic publishing; consolidated launch test.
+- Production main branch unchanged.
