@@ -257,6 +257,7 @@
   <div class="content">
     <img src="logo.png" alt="MyBuddy Logo" class="logo">
     <h1>My Pet Passports</h1>
+    <p style="margin:8px 0 12px;"><a href="community.html" style="color:#216448;font-weight:700;">MyBuddy Community</a></p>
     <p class="subtitle">Official MyBuddy Travel Document</p>
     <label for="full-name" style="display:block;text-align:left;font-size:13px;font-weight:700;color:#388E3C;margin:0 0 5px;">Owner's Name <span style="color:#D32F2F;">*</span></label>
     <input type="text" id="full-name" placeholder="Enter your name" autocomplete="name" maxlength="100" required>
@@ -292,6 +293,7 @@
 <div class="container hidden" id="dashboard-view">
   <div class="content">
     <h1>My Pet Passports</h1>
+    <p style="margin:8px 0 12px;"><a href="community.html" style="color:#216448;font-weight:700;">MyBuddy Community</a></p>
     <p class="subtitle" id="user-email" style="color: #388E3C; font-weight: 800; margin-bottom: 15px;"></p>
     
     <!-- TOKEN WALLET -->
@@ -346,9 +348,9 @@
 
     <!-- CONNECTION PREFERENCES PANEL -->
     <div id="connection-preferences-panel" style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:15px;margin-bottom:20px;display:none;">
-        <h3 style="margin:0 0 8px;color:#388E3C;font-size:15px;font-weight:800;">⚙️ Connection Preferences</h3>
-        <p style="margin:0 0 12px;color:#64748B;font-size:12px;">Manage members whose connection suggestions you have paused.</p>
-        <div id="connection-preferences-list"></div>
+        <h3 style="margin:0 0 8px;color:#388E3C;font-size:15px;font-weight:800;">Previously Disconnected</h3>
+        <p style="margin:0 0 12px;color:#64748B;font-size:12px;">Manage your disconnected members. Reconnecting does not automatically arrange a meetup.</p>
+        <div id="disconnected-members-list"></div><details><summary>Older paused suggestions</summary><div id="connection-preferences-list"></div></details>
     </div>
 
     <!-- MY REPORTS PANEL -->
@@ -360,7 +362,27 @@
         <div id="my-reports-list"></div>
     </div>
 
-    <h3 style="margin-bottom:10px; color: #388E3C; font-weight: 800;">Registered Pets</h3>
+    <section class="secretary-panel" id="care-calendar" style="margin-bottom:20px">
+<h3>Smart Calendar &amp; Reminders</h3>
+<form id="care-reminder-form">
+<label>Pet<select id="care-pet" required></select></label>
+<label>Reminder<input id="care-title" maxlength="120" required placeholder="e.g. Annual check-up"></label>
+<label>Category<select id="care-category"><option value="vaccination">vaccination</option><option value="checkup">checkup</option><option value="medication">medication</option><option value="parasite">parasite</option><option value="grooming">grooming</option><option value="dental">dental</option><option value="weight">weight</option><option value="insurance">insurance</option><option value="senior">senior</option><option value="custom">custom</option></select></label>
+<label>Due date<input type="date" id="care-date" required></label>
+<label>Repeat<select id="care-repeat"><option value="">Once</option><option value="1">Daily</option><option value="7">Every 7 days</option><option value="30">Every 30 days</option><option value="90">Every 90 days</option><option value="365">Every 365 days</option></select></label>
+<button type="submit">Add Reminder</button>
+</form>
+<details class="secretary-box" style="margin:12px 0"><summary><strong>Senior Pet Care Planner</strong></summary>
+<p>Build a care schedule with your vet. Senior age varies by species, breed and size. These reminders are not medical recommendations.</p>
+<form id="senior-plan-form">
+<label>Pet<select id="senior-pet" required></select></label>
+<label>Care activity<select id="senior-activity"><option>Veterinary wellness review</option><option>Weight monitoring</option><option>Mobility observation</option><option>Dental care review</option><option>Appetite and drinking review</option><option>Medication review with vet</option></select></label>
+<label>First due date<input id="senior-date" type="date" required></label>
+<label>Repeat every (days, as agreed with your vet)<input id="senior-repeat" type="number" min="1" max="3660" step="1" required></label>
+<button type="submit">Add to care calendar</button>
+</form></details><label>Show pet<select id="care-filter"><option value="">All pets</option></select></label>
+<div id="care-list" aria-live="polite"></div></section>
+<section class="secretary-panel"><h3>Health Trackers</h3><p>Record observations, not diagnoses. Contact your vet about concerning changes.</p><form id="health-form"><label>Pet<select id="health-pet" required></select></label><label>Date<input id="health-date" type="date" required></label><label>Weight (kg)<input id="health-weight" type="number" min="0.01" max="300" step="0.01"></label><label>appetite<select id="health-appetite"><option value="">Not recorded</option><option>usual</option><option>less</option><option>more</option><option>none</option></select></label><label>drinking<select id="health-drinking"><option value="">Not recorded</option><option>usual</option><option>less</option><option>more</option><option>none</option></select></label><label>mobility<select id="health-mobility"><option value="">Not recorded</option><option>usual</option><option>reduced</option><option>difficulty</option></select></label><label>Notes<textarea id="health-notes" maxlength="1000"></textarea></label><button type="submit">Save observation</button></form><div id="health-history" aria-live="polite"></div></section><h3 style="margin-bottom:10px; color: #388E3C; font-weight: 800;">Registered Pets</h3>
     <div id="pets-list"></div>
 
     <!-- ADD A PET ACCORDION -->
@@ -479,11 +501,11 @@
   });
 
   window.showTokenInfo = function() {
-    showCustomAlert("🪙 MyBuddy Buddycoins", `Earn Buddycoins:\n\n🐾 Host a verified Click & Connect meetup (+100)\n🐾 Join a verified Click & Connect meetup (+50)\n🤝 Refer a friend (+50)\n📅 Complete an eligible booking (+30)\n💬 Submit an approved community contribution (+20)\n\nMeetup rewards are credited only after both participants confirm GPS and an Admin approves the meetup.\n\nRedeem Buddycoins for:\n🎁 Pet treats & toys\n⭐️ Premium features\n🎟️ Event discounts\n\nReach ${TOKEN_THRESHOLD} Buddycoins or invite 3 friends to upgrade your pet to Silver for FREE!`, "Let's Go!");
+    showCustomAlert("🪙 MyBuddy Buddycoins", `Earn Buddycoins:\n\n🐾 Host a verified Click & Connect meetup (+100)\n🐾 Join a verified Click & Connect meetup (+50)\n🤝 Refer a friend (+50)\n📅 Complete an eligible booking (+20; maximum 10 per month)\n💬 Submit an approved community contribution (+20)\n\nMeetup rewards are credited only after both participants confirm GPS and an Admin approves the meetup.\n\nRedeem Buddycoins for:\n🎁 Pet treats & toys\n⭐️ Premium features\n🎟️ Event discounts\n\nSilver is the default membership. Buddycoins are separate from your lifetime membership.`, "Let's Go!");
   };
 
   window.showSecretaryInfo = function() {
-    showCustomAlert("What is the Pet Secretary? 📋", `It is your pet's personal assistant! Upgrading to Silver unlocks:\n\n🧮 Health Calculators\n✈️ Travel Checklists\n⏰ Smart Reminders\n💊 Daily Trackers\n\nHow to unlock for FREE:\nEarn ${TOKEN_THRESHOLD} tokens by engaging on the map OR invite 3 friends!`, "Got It!");
+    showCustomAlert("What is the Pet Secretary? 📋", `It is your pet's personal assistant! Silver membership includes:\n\n🧮 Health Calculators\n✈️ Travel Checklists\n⏰ Smart Reminders\n💊 Daily Trackers\n\nEligible premium tools may also offer temporary Buddycoin passes.`, "Got It!");
   };
 
   // =====================================================================
@@ -770,6 +792,7 @@
 
     await claimPendingReferral(); 
     await loadPets(); 
+    await loadCareCalendar();
     await loadMyReports(); 
     await loadConnectionRequests(); 
     await loadPrivateFeedbackAndPreferences();
@@ -1094,21 +1117,11 @@ async function submitLostReport(petId) {
 
     let upgradeBtnHTML = '';
     if (key === 'red') {
-      const tokens = clamp(num(window.userProfile && window.userProfile.tokens, 0), 0, TOKEN_THRESHOLD);
-      const referrals = clamp(num(window.userProfile && window.userProfile.referral_count, 0), 0, 3);
         upgradeBtnHTML = `
         <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:12px; margin-bottom:8px; font-family:Arial, sans-serif;">
           <div style="text-align:center; font-weight:800; color:#388E3C; font-size:14px; margin-bottom:4px;">🔓 Unlock the Pet Secretary</div>
           <div style="text-align:center; font-size:11px; color:#64748B; margin-bottom:12px; line-height:1.4;">Get health calculators, travel checklists, and automated reminders!</div>
           <div style="text-align:center; margin-bottom:12px;"><a href="javascript:void(0)" onclick="window.showSecretaryInfo()" style="font-size:11px; font-weight:800; color:#3B82F6; text-decoration:underline;">Learn More / View Benefits</a></div>
-          
-          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;"><span>🪙 Earn ${TOKEN_THRESHOLD} Tokens</span> <span>${tokens} of ${TOKEN_THRESHOLD}</span></div>
-          <div style="width:100%; background:#E2E8F0; border-radius:99px; height:8px; margin-bottom:12px;"><div style="width:${(tokens / TOKEN_THRESHOLD) * 100}%; background:#F59E0B; height:8px; border-radius:99px;"></div></div>
-          
-          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;"><span>👥 Invite 3 Friends</span> <span>${referrals} of 3</span></div>
-          <div style="width:100%; background:#E2E8F0; border-radius:99px; height:8px; margin-bottom:12px;"><div style="width:${(referrals / 3) * 100}%; background:#3B82F6; height:8px; border-radius:99px;"></div></div>
-
-          <div style="text-align:center; margin: 10px 0; font-size: 11px; color: #64748B; font-weight: 700;">— OR —</div>
           
           <button onclick="buyPass('pet_secretary', 50)" style="width:100%; padding:8px; background:#388E3C; color:#fff; border:none; border-radius:6px; font-weight:800; font-family:'Baloo 2', cursive; cursor:pointer; margin-bottom:8px; font-size: 13px;">
             Instant Access to Pet Secretary (50 🪙 for 3 Days)
@@ -1669,6 +1682,7 @@ function restoreLostModalAfterMapPick() {
       const prefsPanel = document.getElementById('connection-preferences-panel');
       const prefsList = document.getElementById('connection-preferences-list');
       if (!feedbackPanel || !feedbackList || !prefsPanel || !prefsList) return;
+      await loadDisconnectedMembers();
 
       const [{ data: completed, error: completedError }, { data: submitted, error: submittedError }, { data: paused, error: pausedError }] = await Promise.all([
           db.from('connect_requests').select('id,sender_id,receiver_id,completed_at')
@@ -1715,6 +1729,41 @@ function restoreLostModalAfterMapPick() {
       prefsPanel.style.display = 'block';
   }
 
+  async function loadDisconnectedMembers() {
+      const list = document.getElementById('disconnected-members-list');
+      if (!list || !currentUser) return;
+      list.textContent = 'Loading disconnected members…';
+      const { data, error } = await db.from('click_connect_disconnections')
+          .select('target_user_id,created_at').eq('actor_user_id',currentUser.id)
+          .order('created_at',{ascending:false});
+      if (error) { list.textContent = 'Unable to load disconnected members. Please try again.'; return; }
+      list.replaceChildren();
+      if (!data?.length) { list.textContent = 'No previously disconnected members.'; return; }
+      for (const item of data) {
+          const card = document.createElement('div');
+          card.style.cssText = 'background:white;border:1px solid #E2E8F0;border-radius:8px;padding:12px;margin-bottom:8px';
+          const name = document.createElement('strong');
+          name.textContent = 'Member ••••' + String(item.target_user_id).slice(-8);
+          card.append(name);
+          const actions = document.createElement('div');
+          actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+          const reconnect = document.createElement('button');
+          reconnect.type = 'button'; reconnect.textContent = 'Reconnect'; reconnect.style.width = 'auto';
+          reconnect.onclick = async () => {
+              if (!window.confirm('Reconnect with this member? Future matching remains subject to both members’ preferences.')) return;
+              reconnect.disabled = true;
+              const {data: result,error: err} = await db.rpc('reconnect_click_connect_member',{p_target_user_id:item.target_user_id});
+              if (err || !result?.success) { reconnect.disabled = false; showCustomAlert('Unable to reconnect','Please try again later.'); return; }
+              await loadDisconnectedMembers();
+              showCustomAlert('Preference updated',result.message);
+          };
+          const keep = document.createElement('button');
+          keep.type = 'button'; keep.textContent = 'Keep Disconnected'; keep.style.cssText = 'width:auto;background:white;color:#475569;border:1px solid #CBD5E1';
+          keep.onclick = () => showCustomAlert('Preference unchanged','This member remains disconnected.');
+          actions.append(reconnect,keep); card.append(actions); list.append(card);
+      }
+  }
+
   async function submitPrivateFeedback(requestId, otherMemberId, selectId) {
       const select = document.getElementById(selectId);
       const rating = Number(select && select.value);
@@ -1733,12 +1782,13 @@ function restoreLostModalAfterMapPick() {
           return;
       }
 
-      if (rating < 5 && window.confirm('Are you sure you want to pause future connection suggestions involving this member? You can change this anytime.')) {
-          const { error: prefError } = await db.from('connection_preferences').upsert({
-              owner_user_id: currentUser.id,
-              paused_member_id: otherMemberId
-          }, { onConflict: 'owner_user_id,paused_member_id', ignoreDuplicates: true });
-          if (prefError) console.error('Could not pause connection suggestions:', prefError);
+      if (rating < 5 && window.confirm('Would you like to Disconnect from this member? You can change this later.')) {
+          const {data: result,error: prefError} = await db.rpc('disconnect_click_connect_member',{p_target_user_id:otherMemberId});
+          if (prefError || !result?.success) {
+              showCustomAlert('Feedback saved','Your feedback was saved, but Disconnect could not be completed.');
+              await loadPrivateFeedbackAndPreferences();
+              return;
+          }
       }
       showCustomAlert('Thank you', 'Your feedback has been submitted privately.');
       await loadPrivateFeedbackAndPreferences();
@@ -1881,8 +1931,7 @@ function restoreLostModalAfterMapPick() {
   function updateUpgradeReminder(coins) {
       const reminder = document.getElementById('upgrade-reminder');
       if (!reminder) return;
-      if (coins >= 100) { reminder.textContent = "🎉 You have unlocked Silver!"; reminder.style.color = "#10B981"; }
-      else { const needed = 100 - coins; reminder.textContent = `✨ ${needed} more Buddycoins to upgrade!`; }
+      reminder.textContent = window.userProfile?.tier ? tierLabel(window.userProfile.tier) + " membership · Lifetime" : "Membership status unavailable";
   }
 
   // =====================================================================
@@ -1936,9 +1985,9 @@ function restoreLostModalAfterMapPick() {
       if (!currentUser) return false;
       const freeFeatures = ['lost_and_found', 'base_passport'];
       if (freeFeatures.includes(featureName)) return true;
-      const userTier = window.userProfile ? window.userProfile.tier : 'Red';
-      if (userTier === 'Gold') return true;
-      if (userTier === 'Silver' && featureName === 'pet_secretary') return true;
+      const userTier = tierKey(window.userProfile?.tier);
+      if (userTier === 'gold') return true;
+      if (userTier === 'silver' && featureName === 'pet_secretary') return true;
       return false;
   }
 
@@ -1958,6 +2007,99 @@ function restoreLostModalAfterMapPick() {
   }
 
 
+ 
+  let carePets = [];
+  async function loadCareCalendar() {
+    if (!currentUser) return;
+    const list = document.getElementById('care-list');
+    const owner = currentUser.id;
+    const {data:pets,error} = await db.from('pets').select('id,name').eq('owner_id',owner);
+    if(currentUser?.id!==owner)return;
+    if(error){list.textContent='Unable to load pets.';return;}
+    carePets=pets||[];
+    for(const id of ['care-pet','care-filter','senior-pet','health-pet']){
+      const select=document.getElementById(id), previous=select.value;
+      select.replaceChildren();
+      if(id==='care-filter')select.add(new Option('All pets',''));
+      for(const p of carePets)select.add(new Option(p.name,p.id));
+      if([...select.options].some(o=>o.value===previous))select.value=previous;
+    }
+    document.querySelector('#care-reminder-form button').disabled=!carePets.length;
+    await renderCareCalendar();
+    await loadHealthHistory();
+  }
+  async function renderCareCalendar(){
+    const list=document.getElementById('care-list');
+    const owner=currentUser?.id;
+    if(!owner)return;
+    list.textContent='Loading reminders…';
+    if(!carePets.length){list.textContent='Register a pet to add reminders.';return;}
+    let q=db.from('pet_care_reminders').select('id,pet_id,title,category,due_date,repeat_days,completed_at').in('pet_id',carePets.map(p=>p.id)).order('due_date').limit(500);
+    const filter=document.getElementById('care-filter').value;
+    if(filter)q=q.eq('pet_id',filter);
+    const {data,error}=await q;
+    if(currentUser?.id!==owner)return;
+    if(error){list.textContent='Calendar unavailable. Please try again later.';return;}
+    list.replaceChildren();
+    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    for(const completed of [false,true]){
+      const heading=document.createElement('h4');heading.textContent=completed?'Completion history':'Upcoming & overdue';list.append(heading);
+      const rows=(data||[]).filter(x=>Boolean(x.completed_at)===completed);
+      if(!rows.length){const p=document.createElement('p');p.textContent='No reminders.';list.append(p);}
+      for(const row of rows){
+        const card=document.createElement('div');card.className='secretary-box';
+        const title=document.createElement('strong');title.textContent=row.title;
+        const detail=document.createElement('p');detail.textContent=(carePets.find(p=>p.id===row.pet_id)?.name||'Pet')+' · '+row.due_date+(completed?' · Completed':row.due_date<today?' · Overdue':'')+(row.repeat_days?' · Every '+row.repeat_days+' days':'');
+        card.append(title,detail);
+        if(!completed){const b=document.createElement('button');b.type='button';b.textContent='Mark complete';b.onclick=async()=>{b.disabled=true;const {data:updated,error}=await db.from('pet_care_reminders').update({completed_at:new Date().toISOString()}).eq('id',row.id).is('completed_at',null).select('id');if(error||!updated?.length){b.disabled=false;showCustomAlert('Unable to complete','Please refresh and try again.');return;}await renderCareCalendar();};card.append(b);}
+        list.append(card);
+      }
+    }
+  }
+  document.getElementById('senior-plan-form').addEventListener('submit',async e=>{
+    e.preventDefault();if(!currentUser)return;
+    const get=id=>document.getElementById(id).value;
+    const b=e.currentTarget.querySelector('button');b.disabled=true;
+    try{
+      const pet=get('senior-pet'), days=Number(get('senior-repeat'));
+      if(!carePets.some(p=>p.id===pet)||!Number.isInteger(days)||days<1||days>3660)return;
+      const {error}=await db.from('pet_care_reminders').insert({pet_id:pet,title:get('senior-activity'),category:'senior',due_date:get('senior-date'),repeat_days:days});
+      if(error){showCustomAlert('Unable to save care plan','Please try again later.');return;}
+      document.getElementById('care-filter').value=pet;
+      await renderCareCalendar();
+      showCustomAlert('Care reminder added','Your senior care activity is now in the calendar.');
+    }finally{b.disabled=false;}
+  });
+  document.getElementById('care-filter').addEventListener('change',renderCareCalendar);
+  document.getElementById('care-reminder-form').addEventListener('submit',async e=>{
+    e.preventDefault();if(!currentUser)return;
+    const get=id=>document.getElementById(id).value;
+    const button=e.currentTarget.querySelector('button');button.disabled=true;
+    try{
+      const {error}=await db.from('pet_care_reminders').insert({pet_id:get('care-pet'),title:get('care-title').trim(),category:get('care-category'),due_date:get('care-date'),repeat_days:Number(get('care-repeat'))||null});
+      if(error){showCustomAlert('Unable to save reminder','Please check your details and try again.');return;}
+      document.getElementById('care-title').value='';await renderCareCalendar();
+    }finally{button.disabled=false;}
+  });
+
+  async function loadHealthHistory(){
+    const owner=currentUser?.id, pet=document.getElementById('health-pet').value, list=document.getElementById('health-history');
+    list.textContent='';if(!owner||!pet)return;
+    const {data,error}=await db.from('pet_health_observations').select('*').eq('pet_id',pet).order('observed_on',{ascending:false}).order('created_at',{ascending:false}).limit(100);
+    if(currentUser?.id!==owner||document.getElementById('health-pet').value!==pet)return;
+    if(error){list.textContent='Health history unavailable.';return;}
+    const weights=(data||[]).filter(r=>r.weight_kg!=null);
+    if(weights.length>=2){const p=document.createElement('p');p.textContent='Weight change between '+weights[weights.length-1].observed_on+' and '+weights[0].observed_on+': '+(Number(weights[0].weight_kg)-Number(weights[weights.length-1].weight_kg)).toFixed(2)+' kg';list.append(p);}
+    for(const row of data||[]){const card=document.createElement('div');card.className='secretary-box';const p=document.createElement('p');p.textContent=[row.observed_on,row.weight_kg!=null?row.weight_kg+' kg':null,row.appetite?'Appetite: '+row.appetite:null,row.drinking?'Drinking: '+row.drinking:null,row.mobility?'Mobility: '+row.mobility:null,row.notes].filter(Boolean).join(' · ');card.append(p);const b=document.createElement('button');b.type='button';b.textContent='Delete record';b.onclick=async()=>{if(!confirm('Delete this observation?'))return;b.disabled=true;const {error}=await db.from('pet_health_observations').delete().eq('id',row.id);if(error){b.disabled=false;showCustomAlert('Unable to delete','Please try again.');return;}await loadHealthHistory();};card.append(b);list.append(card);}
+    if(!data?.length)list.textContent='No observations recorded.';
+  }
+  document.getElementById('health-pet').addEventListener('change',loadHealthHistory);
+  document.getElementById('health-form').addEventListener('submit',async e=>{
+    e.preventDefault();if(!currentUser)return;
+    const get=k=>document.getElementById('health-'+k).value;
+    const b=e.currentTarget.querySelector('button');b.disabled=true;
+    try{const {error}=await db.from('pet_health_observations').insert({pet_id:get('pet'),observed_on:get('date'),weight_kg:get('weight')?Number(get('weight')):null,appetite:get('appetite')||null,drinking:get('drinking')||null,mobility:get('mobility')||null,notes:get('notes').trim()||null});if(error){showCustomAlert('Unable to save','Enter at least one observation and check the details.');return;}await loadHealthHistory();showCustomAlert('Saved','Health observation recorded.');}finally{b.disabled=false;}
+  });
 
 checkUser();
 

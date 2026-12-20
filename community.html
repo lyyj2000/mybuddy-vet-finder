@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyBuddy Community | A little kindness can make a big difference.</title>
+<meta name="description" content="MyBuddy Community in Singapore: help, share and make a difference for pets and their people.">
+<link rel="stylesheet" href="community.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+<script defer src="community.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">MyBuddy<span>.sg</span></a>
+  <nav aria-label="Main navigation"><a href="index.html">Map</a><a href="passport.html">Pet Passport</a><a aria-current="page" href="community.html">Community</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">MYBUDDY COMMUNITY</p>
+      <h1>A little kindness can make a big difference.</h1>
+      <p>Help a neighbour. Share something useful. Make life a little better for a pet and their person.</p>
+      <a class="button primary" href="#sharing">Explore Help &amp; Sharing</a>
+    </div>
+    <aside class="kind">
+      <h2>THE KIND IN US</h2>
+      <p>Not everyone can rescue an animal.</p>
+      <p>Not everyone can afford to donate.</p>
+      <p>Not everyone has time to volunteer.</p>
+      <strong>But everyone can be kind.</strong>
+    </aside>
+  </section>
+  <section class="member" aria-label="Community membership">
+    <div><h2 id="member-title">Your Community</h2><p id="member-status" role="status">Checking your Passport membership…</p></div>
+    <a class="button secondary" id="passport-link" href="passport.html">Open Pet Passport</a>
+  </section>
+  <section id="preference-panel" class="panel" hidden>
+    <h2>Your local community</h2>
+    <p>Optional. Choose a broad region to find nearby contributions. Your preference stays private; all Singapore is always available.</p>
+    <form id="preference-form" class="form-row">
+      <label>Region<select id="my-region"><option value="all">All Singapore</option><option value="central">Central</option><option value="east">East</option><option value="north">North</option><option value="north-east">North-East</option><option value="west">West</option></select></label>
+      <label class="check"><input type="checkbox" id="local-participation"> Use this region by default</label>
+      <button type="submit">Save preference</button>
+    </form>
+    <p class="feedback" id="preference-feedback" role="status"></p>
+  </section>
+  <section id="sharing" class="section">
+    <div class="section-head"><div><p class="eyebrow">GIVE, SHARE, HELP</p><h2>Help &amp; Sharing</h2><p>Free, neighbourly support for pets and their families.</p></div><button id="new-post" type="button" hidden>Share something</button></div>
+    <div class="filters" aria-label="Filter community contributions">
+      <label>Category<select id="category-filter"><option value="all">All categories</option><option value="give">Give Away</option><option value="looking">Looking For</option><option value="need">Need Help</option><option value="offer">Offer Help</option></select></label>
+      <label>Location<select id="region-filter"><option value="all">All Singapore</option><option value="central">Central</option><option value="east">East</option><option value="north">North</option><option value="north-east">North-East</option><option value="west">West</option></select></label>
+      <button type="button" class="secondary" id="refresh-feed">Refresh</button>
+    </div>
+    <p id="feed-status" role="status">Loading approved contributions…</p>
+    <div id="feed" class="cards" aria-label="Approved community contributions"></div>
+    <p class="muted">Member-to-member replies and help requests will be enabled after their privacy and safety controls are tested.</p>
+  </section>
+  <section class="panel" id="compose-panel" hidden>
+    <h2>Share a contribution</h2>
+    <p>All contributions are reviewed before publication. No sales, deposits, prescription medicines, expired or unsafe goods. Do not post phone numbers, email addresses, home addresses or identifying details about others.</p>
+    <form id="compose-form">
+      <div class="form-row"><label>Category<select name="category" required><option value="give">Give Away</option><option value="looking">Looking For</option><option value="need">Need Help</option><option value="offer">Offer Help</option></select></label>
+      <label>Public region<select name="region" required><option value="all">All Singapore</option><option value="central">Central</option><option value="east">East</option><option value="north">North</option><option value="north-east">North-East</option><option value="west">West</option></select></label></div>
+      <label>Title<input name="title" maxlength="100" minlength="5" required placeholder="What would you like to share?"></label>
+      <label>Details<textarea name="body" maxlength="1800" minlength="15" rows="5" required placeholder="Explain what you are offering or what help is needed, without personal contact details."></textarea></label>
+      <label class="check"><input type="checkbox" name="consent" required> I confirm this is free, complies with the sharing rules, and my submitted text and broad region may be published after review.</label>
+      <div class="actions"><button type="submit">Submit for review</button><button class="secondary" type="button" id="cancel-compose">Cancel</button></div>
+    </form>
+    <p id="compose-feedback" role="status" class="feedback"></p>
+  </section>
+  <section id="my-posts-panel" class="section" hidden>
+    <h2>My contributions</h2><p>Track the review status of your own submissions.</p>
+    <p id="my-posts-status" role="status"></p><div id="my-posts" class="cards"></div>
+  </section>
+  <section id="moderation-panel" class="panel moderation" hidden>
+    <h2>Community moderation</h2>
+    <p>Review consent, privacy, safety and free-sharing rules before approval. Reject or remove problematic content with a reason. You cannot approve your own contribution.</p>
+    <button type="button" class="secondary" id="refresh-admin">Refresh review queue</button>
+    <p id="admin-status" role="status"></p><div id="admin-posts" class="cards"></div>
+  </section>
+  <section class="section roadmap">
+    <h2>A community built around kindness</h2>
+    <p>More ways to make a difference are in development.</p>
+    <div class="road-grid">
+      <article><h3>Adoption &amp; Rescue</h3><p>Rescue and welfare support, and stories of pets finding a second chance.</p></article>
+      <article><h3>Guide &amp; Assistance Dogs</h3><p>Connect with recognised organisations and opportunities to help.</p></article>
+      <article><h3>Click &amp; Connect</h3><p>Meet other pet owners through MyBuddy's existing Passport and Map.</p><a href="passport.html">Open Pet Passport</a></article>
+      <article><h3>Pet Stories &amp; The Kind in Us</h3><p>Celebrate genuine kindness and share verified, consented stories.</p></article>
+      <article><h3>Pet Events &amp; Forum</h3><p>Discover local activities and share helpful experiences with others.</p></article>
+      <article><h3>MyBuddy Gives Back</h3><p>Our planned initiative to support animal rescue and welfare.</p></article>
+    </div>
+  </section>
+</main>
+<footer>MyBuddy.sg &nbsp;·&nbsp; A little kindness can make a big difference.</footer>
+</body>
+</html>
