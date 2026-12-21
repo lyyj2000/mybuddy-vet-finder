@@ -1648,8 +1648,8 @@ async function loadLostPets() {
 
     try {
         const { data: lostPets, error } = await supabaseClient
-            .from('pets')
-            .select('*')
+            .from('public_lost_pets')
+            .select('id,name,photo_url,lost_reward,lost_lat,lost_lng,lost_last_seen,lost_date,lost_notes,lost_contact_phone')
             .eq('is_lost', true)
             .not('lost_lat', 'is', null)
             .not('lost_lng', 'is', null);
