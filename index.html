@@ -1443,36 +1443,13 @@ async function loadActivePings() {
         const { data: { session } } = await supabaseClient.auth.getSession();
         const currentUserId = session?.user?.id;
 
-        const { data: pings, error } = await supabaseClient
-            .from('active_pings')
-            .select('*')
-            .gt('expires_at', new Date().toISOString());
-
+        const { data: pings, error } = await supabaseClient.rpc('list_public_click_connect_pings');
         if (error) throw error;
-
-        // Respect each member's private Connection Preferences on their own map view.
-        let visiblePings = pings || [];
-        if (currentUserId) {
-            const { data: pausedMembers, error: preferenceError } = await supabaseClient
-                .from('connection_preferences')
-                .select('paused_member_id')
-                .eq('owner_user_id', currentUserId);
-            if (preferenceError) throw preferenceError;
-            const pausedIds = new Set((pausedMembers || []).map(item => item.paused_member_id));
-            visiblePings = visiblePings.filter(ping => ping.user_id === currentUserId || !pausedIds.has(ping.user_id));
-        }
-
-        const userIds = [...new Set(visiblePings.map(p => p.user_id))];
-        let userTiers = {};
-        if (userIds.length > 0) {
-            const { data: profiles } = await supabaseClient.from('profiles').select('id, tier').in('id', userIds);
-            if (profiles) profiles.forEach(p => userTiers[p.id] = p.tier);
-        }
+        const visiblePings = pings || [];
 
         const pingsByPlace = {};
         visiblePings.forEach(ping => {
             if (!pingsByPlace[ping.place_id]) pingsByPlace[ping.place_id] = [];
-            ping.user_tier = userTiers[ping.user_id] || 'Red';
             pingsByPlace[ping.place_id].push(ping);
         });
 
@@ -1499,7 +1476,7 @@ async function loadActivePings() {
                 if (ping.user_tier === 'Gold') tierBadge = '<span title="Gold Member" style="margin-left:4px;">🥇</span>';
                 else if (ping.user_tier === 'Silver') tierBadge = '<span title="Silver Member" style="margin-left:4px;">🥈</span>';
 
-                const isMyPing = currentUserId === ping.user_id;
+                const isMyPing = ping.is_mine === true;
 
                 let hasAlreadyConnected = false;
                 if (currentUserId && !isMyPing) {
@@ -1526,7 +1503,7 @@ async function loadActivePings() {
                 } else if (hasAlreadyConnected) {
                     popupContent += '<button disabled style="background:#CBD5E1; color:#64748B; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; cursor:not-allowed;">⏳ Request Sent</button>';
                 } else {
-                    popupContent += '<button onclick="sendConnectRequest(\'' + ping.user_id + '\', \'' + ping.id + '\')" style="background:#3B82F6; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; cursor:pointer;">👋 Connect</button>';
+                    popupContent += '<button onclick="sendConnectRequest(\'' + ping.id + '\')" style="background:#3B82F6; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:bold; cursor:pointer;">👋 Connect</button>';
                 }
                 popupContent += '</div>';
             }
@@ -1724,15 +1701,11 @@ setInterval(loadActivePings, 30000);
 setInterval(loadLostPets, 30000);
 
 // --- SEND A CONNECTION REQUEST ---
-async function sendConnectRequest(receiverId, pingId) {
+async function sendConnectRequest(pingId) {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) return alert("Please log into your Passport first.");
 
-    const { error } = await supabaseClient.from('connect_requests').insert({
-        sender_id: session.user.id,
-        receiver_id: receiverId,
-        ping_id: pingId
-    });
+    const { error } = await supabaseClient.rpc('request_click_connect_by_ping', { p_ping_id: pingId });
 
     if (error) {
         if (error.code === '23505') { 
