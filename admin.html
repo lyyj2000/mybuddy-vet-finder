@@ -1038,7 +1038,7 @@ const { data: members, error } = await supabaseClient
             html += '<td style="padding: 8px;">';
             
             if (!showHistory) {
-                html += `<button class="btn-approve" style="padding: 4px 8px; font-size: 11px;" onclick="approveBooking('${b.id}', '${b.user_id}', '${b.reference_code}')">✅ Verify & Award 30 🪙</button>`;
+                html += `<button class="btn-approve" style="padding: 4px 8px; font-size: 11px;" onclick="approveBooking('${b.id}', '${b.user_id}', '${b.reference_code}')">✅ Verify & Award 20 🪙</button>`;
             } else {
                 html += `<span style="font-weight: 800; color: #10B981; font-size: 11px; text-transform: uppercase;">${b.status}</span>`;
             }
@@ -1050,7 +1050,7 @@ const { data: members, error } = await supabaseClient
     }
 
     async function approveBooking(bookingId, userId, refCode) {
-        if (!confirm("Verify this booking and award 30 Buddycoins?")) return;
+        if (!confirm("Verify this booking and award 20 Buddycoins?")) return;
         
         const { data: updateData, error: updateError } = await supabaseClient.from('appointments')
             .update({ status: 'completed' }).eq('id', bookingId).select();
@@ -1059,11 +1059,12 @@ const { data: members, error } = await supabaseClient
         if (!updateData || updateData.length === 0) return alert("Security Error: Permission denied.");
         
         const { data, error: tokenError } = await supabaseClient.rpc('award_tokens', {
-            p_user_id: userId, p_amount: 30, p_type: 'vendor_booking', p_ref_id: refCode
+            p_user_id: userId, p_amount: 20, p_type: 'vendor_booking', p_ref_id: refCode
         });
 
         if (tokenError) alert("Error: " + tokenError.message);
-        else alert("Booking verified and 30 Buddycoins awarded!");
+        else if (data?.success) alert("Booking verified and 20 Buddycoins awarded!");
+        else alert("Booking verified; reward not awarded: " + (data?.message || "No reward recorded"));
 
         loadBookings();
     }
