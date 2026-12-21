@@ -1561,7 +1561,7 @@ function restoreLostModalAfterMapPick() {
     let html = '';
     reports.forEach(r => {
         let badgeColor = '#F59E0B'; let badgeText = 'Pending';
-        if (r.status === 'approved') { badgeColor = '#10B981'; badgeText = 'Approved (+5 🪙)'; }
+        if (r.status === 'approved') { badgeColor = '#10B981'; badgeText = 'Approved (+20 🪙)'; }
         if (r.status === 'rejected') { badgeColor = '#EF4444'; badgeText = 'Rejected'; }
         let feedbackHTML = r.admin_feedback ? `<div style="font-size: 11px; color: #64748B; margin-top: 6px; font-style: italic;">💬 Admin: "${esc(r.admin_feedback)}"</div>` : '';
         html += `
