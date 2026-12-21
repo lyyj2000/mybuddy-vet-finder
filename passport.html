@@ -1609,7 +1609,7 @@ function restoreLostModalAfterMapPick() {
         // area. Their reward remains visible in Buddycoin transaction history.
         if (req.status === 'completed') continue;
         if (!['pending', 'accepted'].includes(req.status)) continue;
-        const { data: ping } = await db.from('active_pings').select('pet_name, place_name').eq('id', req.ping_id).maybeSingle();
+        const { data: ping } = await db.rpc('list_public_click_connect_pings', { p_ping_id: req.ping_id }).maybeSingle();
         const senderName = 'A Buddy';
         const petName = ping ? ping.pet_name : 'their pet';
         const place = ping ? ping.place_name : 'the park';
@@ -1835,22 +1835,15 @@ function restoreLostModalAfterMapPick() {
           showCustomAlert('Buddy Alert', 'This check-in alert has been dismissed because it has no active pin reference.');
           return;
       }
-      const { data: ping, error: pingError } = await db.from('active_pings')
-          .select('id, user_id')
-          .eq('id', pingId)
-          .maybeSingle();
-      if (pingError || !ping || ping.user_id === currentUser.id) {
-          await db.from('notifications').update({ is_read: true }).eq('id', alertId);
-          await loadBuddyAlerts();
-          showCustomAlert('Check-in ended', 'This buddy is no longer available at that check-in. The alert has been dismissed.');
-          return;
-      }
-      const { error: requestError } = await db.from('connect_requests').insert({
-          sender_id: currentUser.id,
-          receiver_id: ping.user_id,
-          ping_id: ping.id
-      });
-      if (requestError && requestError.code !== '23505') {
+      const { data: ping, error: pingError } = await db.rpc('list_public_click_connect_pings', { p_ping_id: pingId }).maybeSingle();
+       if (pingError || !ping || ping.is_mine) {
+           await db.from('notifications').update({ is_read: true }).eq('id', alertId);
+           await loadBuddyAlerts();
+           showCustomAlert('Check-in ended', 'This buddy is no longer available at that check-in. The alert has been dismissed.');
+           return;
+       }
+       const { error: requestError } = await db.rpc('request_click_connect_by_ping', { p_ping_id: pingId });
+       if (requestError && requestError.code !== '23505') {
           showCustomAlert('Could not connect', requestError.message);
           return;
       }
