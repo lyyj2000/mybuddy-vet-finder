@@ -1249,7 +1249,7 @@ async function submitReport() {
         const file = fileInput.files[0];
         if (file.size > 2000000) { // 2MB limit
             alert("Image is too large. Please upload a photo under 2MB.");
-            btn.textContent = "Submit (+5 🪙)"; 
+            btn.textContent = "Submit (+20 🪙)"; 
             btn.disabled = false; 
             return;
         }
@@ -1272,14 +1272,14 @@ async function submitReport() {
         evidence_url: evidenceBase64
     });
 
-    btn.textContent = "Submit (+5 🪙)";
+    btn.textContent = "Submit (+20 🪙)";
     btn.disabled = false;
 
     if (error) {
         alert("Error submitting report: " + error.message);
     } else {
         closeReportModal();
-        alert("Thank you! Your report is pending admin approval. You will earn 5 Buddycoins once approved!");
+        alert("Thank you! Your report is pending admin approval. You will earn 20 Buddycoins once approved!");
     }
 }
 
@@ -1346,11 +1346,11 @@ async function confirmPreferredVisitDate() {
         if (actionType === 'whatsapp') {
             const message = `Hi, I'd like to make a booking for ${displayDate}. My MyBuddy Ref: ${refCode}`;
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(refCode).catch(() => {});
-            alert(`Booking code ${refCode} copied to your clipboard!\n\nPreferred visit date: ${displayDate}\n\nPlease confirm the date directly with the vendor. Submit proof in your Passport after your visit to claim 10 Buddycoins. 🪙`);
+            alert(`Booking code ${refCode} copied to your clipboard!\n\nPreferred visit date: ${displayDate}\n\nPlease confirm the date directly with the vendor. Submit proof in your Passport after your visit to claim 20 Buddycoins. 🪙`);
             window.open(`${contactInfo}?text=${encodeURIComponent(message)}`, '_blank');
         } else if (actionType === 'call') {
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(refCode).catch(() => {});
-            alert(`Booking code ${refCode} copied to your clipboard!\n\nPreferred visit date: ${displayDate}\n\nPlease confirm the date directly with the vendor. Call the clinic now. Submit proof in your Passport after your visit to claim 10 Buddycoins. 🪙`);
+            alert(`Booking code ${refCode} copied to your clipboard!\n\nPreferred visit date: ${displayDate}\n\nPlease confirm the date directly with the vendor. Call the clinic now. Submit proof in your Passport after your visit to claim 20 Buddycoins. 🪙`);
             window.location.href = `tel:${contactInfo}`;
         }
     } finally {
@@ -1893,7 +1893,7 @@ document.addEventListener('click', function(e) {
 
     <div style="display: flex; gap: 10px;">
       <button onclick="closeReportModal()" style="flex: 1; padding: 12px; background: #F1F5F9; color: #475569; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit;">Cancel</button>
-      <button onclick="submitReport()" id="report-submit-btn" style="flex: 1; padding: 12px; background: #388E3C; color: #FDE047; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit;">Submit (+5 🪙)</button>
+      <button onclick="submitReport()" id="report-submit-btn" style="flex: 1; padding: 12px; background: #388E3C; color: #FDE047; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-family: inherit;">Submit (+20 🪙)</button>
     </div>
   </div>
 </div>
