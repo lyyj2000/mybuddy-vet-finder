@@ -43,6 +43,7 @@
       <button class="nav-btn" data-page="bookings" onclick="showAdminPage('bookings',this)"><span class="nav-icon">▣</span>Booking Management</button>
       <button class="nav-btn" data-page="buddycoins" onclick="showAdminPage('buddycoins',this)"><span class="nav-icon">◉</span>Buddycoin Management</button>
       <button class="nav-btn" data-page="passport" onclick="showAdminPage('passport',this)"><span class="nav-icon">▤</span>Pet Passport</button>
+      <button class="nav-btn" data-page="feature-usage" onclick="showAdminPage('feature-usage',this)"><span class="nav-icon">▥</span>Feature Usage</button>
       <button class="nav-btn" data-page="map" onclick="showAdminPage('map',this)"><span class="nav-icon">⌖</span>Map Management</button>
       <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
       <button class="nav-btn" data-page="notifications" onclick="showAdminPage('notifications',this)"><span class="nav-icon">✉</span>Notification Monitoring</button>
@@ -90,6 +91,7 @@
           <button class="quick-card" onclick="showAdminPage('bookings')"><div class="quick-icon">📅</div><div class="quick-title">Booking Management</div><div class="quick-desc">Review and verify service bookings</div></button>
           <button class="quick-card" onclick="showAdminPage('buddycoins')"><div class="quick-icon">🪙</div><div class="quick-title">Buddycoin Management</div><div class="quick-desc">Rewards, balances and transactions</div></button>
           <button class="quick-card" onclick="showAdminPage('passport')"><div class="quick-icon">🐾</div><div class="quick-title">Pet Passport</div><div class="quick-desc">Member pet records and support</div></button>
+          <button class="quick-card" onclick="showAdminPage('feature-usage')"><div class="quick-icon">▥</div><div class="quick-title">Feature Usage</div><div class="quick-desc">Popular pages and individual care tools</div></button>
           <button class="quick-card" onclick="showAdminPage('map')"><div class="quick-icon">📍</div><div class="quick-title">Map Management</div><div class="quick-desc">Map content and community reports</div></button>
           <button class="quick-card" onclick="showAdminPage('audit')"><div class="quick-icon">🛡️</div><div class="quick-title">Audit &amp; Security</div><div class="quick-desc">Admin activity and security controls</div></button>
         </div>
@@ -97,6 +99,16 @@
       </section>
 
       
+<section id="page-feature-usage" class="module-panel">
+<div class="page-intro"><h1>Website Feature Usage</h1><p>See which MyBuddy pages and tools visitors are interested in.</p></div>
+<div class="report-card" style="display:grid;gap:15px;">
+<div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap;"><label style="display:grid;gap:5px;font-weight:700">Date range<select id="feature-usage-days" onchange="loadFeatureUsage()" style="padding:10px;border:1px solid #CBD5E1;border-radius:8px;background:white"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><button class="top-btn" type="button" onclick="loadFeatureUsage()">Refresh</button></div>
+<p id="feature-usage-status" role="status" style="margin:0;color:#64748B">Open this section to load the report.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;"><div style="padding:14px;background:#f1f7f3;border-radius:9px"><div>Page visits</div><strong id="feature-visits" style="font-size:25px">—</strong></div><div style="padding:14px;background:#f1f7f3;border-radius:9px"><div>Feature interactions</div><strong id="feature-interactions" style="font-size:25px">—</strong></div><div style="padding:14px;background:#f1f7f3;border-radius:9px"><div>Most used tool</div><strong id="feature-top" style="font-size:18px">—</strong></div></div>
+<h2 style="margin:5px 0 0">Feature popularity</h2><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th scope="col">Feature</th><th scope="col">Visits</th><th scope="col">Interactions</th><th scope="col">Interest share</th></tr></thead><tbody id="feature-usage-rows"></tbody></table></div>
+<h2 style="margin:5px 0 0">Daily activity (Singapore time)</h2><div id="feature-usage-trend" style="display:grid;gap:7px"></div>
+<p style="font-size:12px;color:#64748B;margin:0">Counts start when the tracker goes live. Analytics-consenting visitors only; repeated interactions for the same feature in the same tab and day are normally counted once. These are directional interest counts, not unique people, completed bookings or medical outcomes. No names, pet particulars, search text, messages or GPS are sent.</p>
+</div></section>
 <section id="page-members" class="module-panel">
     <div class="page-intro">
         <h1>Member Management</h1>
@@ -236,7 +248,7 @@
     }
 
     const ADMIN_PAGE_TITLES = {
-        overview: 'Dashboard Overview', members: 'Member Management', bookings: 'Booking Management',
+        overview: 'Dashboard Overview', 'feature-usage': 'Website Feature Usage', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
         referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', trust: 'Trust & Safety'
     };
@@ -263,6 +275,28 @@
         if (page === 'notifications') loadNotificationMonitoring();
         if (page === 'trust') loadIncidentReports();
         if (page === 'members') loadMembers();
+        if (page === 'feature-usage') loadFeatureUsage();
+    }
+
+
+    const FEATURE_NAMES={"home":"Home","map":"Map","passport":"Pet Passport","secretary":"Pet Secretary","mobile_services":"Mobile Services","shop":"Shop","community":"Community","ownership_costs":"Ownership Costs","mybuddy_ai":"MyBuddy AI","weekly_news":"MyBuddy Weekly / Blog","vet":"Vet Finder","emergency_vet":"Emergency Vets","groomer":"Groomers","dining":"Pet-friendly Dining","park":"Dog Parks","mall":"Pet-friendly Malls","trainer":"Training","click_connect":"Click & Connect","lost_found":"Lost & Found","age":"Pet Age Calculator","weight":"Breed Weight Reference","nutrition":"Nutrition & Feeding","water":"Water Needs","exercise":"Exercise & Activity","toilet":"Toilet Planner","food_value":"Food Value","care_budget":"Care Budget","care_planning":"Care Planning","food_tracker":"Food Tracker","weight_check":"Monthly Weight Check","health_records":"Health Records","health_monitor":"Owner Observations","smart_reminders":"Smart Reminders","custom_reminders":"Custom Reminders","senior_care":"Senior Pet Care","daily_log":"Daily Activity Log","insurance":"Insurance Scenarios","care_insights":"Personalised Care Insights","sharing":"Give & Receive","pet_stories":"Pet Stories","adoption":"Adoption & Rescue","guide_dogs":"Guide & Assistance Dogs","kindness":"Kindness","vet_directory":"Vet Directory","transport":"Pet Transport","booking":"Booking","food_supply":"Food Supply"};
+    let featureUsageRevision=0;
+    async function loadFeatureUsage(){
+      const rev=++featureUsageRevision,userId=currentUser?.id,status=document.getElementById('feature-usage-status'),body=document.getElementById('feature-usage-rows'),trend=document.getElementById('feature-usage-trend');
+      if(!userId||!['admin','super_admin'].includes(currentRole))return;
+      status.textContent='Loading aggregate feature data…';body.replaceChildren();trend.replaceChildren();
+      for(const k of ['feature-visits','feature-interactions','feature-top'])document.getElementById(k).textContent='—';
+      const days=Number(document.getElementById('feature-usage-days').value);
+      try{const {data,error}=await supabaseClient.rpc('admin_feature_usage',{p_days:days});if(rev!==featureUsageRevision||currentUser?.id!==userId)return;if(error)throw error;
+      const totals=new Map(),byDay=new Map();let visits=0,interactions=0;
+      for(const row of data||[]){if(!Object.hasOwn(FEATURE_NAMES,row.feature)||!['visit','interaction'].includes(row.event_type))continue;const count=Number(row.total);if(!Number.isSafeInteger(count)||count<0)continue;const t=totals.get(row.feature)||{visit:0,interaction:0};t[row.event_type]+=count;totals.set(row.feature,t);const d=byDay.get(row.day)||{visit:0,interaction:0};d[row.event_type]+=count;byDay.set(row.day,d);if(row.event_type==='visit')visits+=count;else interactions+=count;}
+      const sorted=[...totals].sort((a,b)=>b[1].interaction-a[1].interaction||b[1].visit-a[1].visit||a[0].localeCompare(b[0]));
+      document.getElementById('feature-visits').textContent=visits.toLocaleString('en-SG');document.getElementById('feature-interactions').textContent=interactions.toLocaleString('en-SG');document.getElementById('feature-top').textContent=sorted[0]?.[1].interaction?FEATURE_NAMES[sorted[0][0]]:'No interactions yet';
+      const add=(parent,tag,text)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;};
+      for(const [key,t] of sorted){const tr=document.createElement('tr');body.append(tr);for(const value of [FEATURE_NAMES[key],t.visit.toLocaleString('en-SG'),t.interaction.toLocaleString('en-SG'),interactions?((100*t.interaction/interactions).toFixed(1)+'%'):'—']){const cell=add(tr,'td',value);cell.style.padding='10px 5px';cell.style.borderBottom='1px solid #e2e8f0';}}
+      const max=Math.max(1,...[...byDay.values()].map(x=>x.visit+x.interaction));for(const [date,t] of [...byDay].sort((a,b)=>a[0].localeCompare(b[0]))){const row=add(trend,'div','');const text=add(row,'div',date+' · '+t.visit+' visits · '+t.interaction+' interactions');text.style.fontSize='12px';const bar=add(row,'div','');bar.style.cssText='height:8px;border-radius:4px;background:#1f7a4d;width:'+((t.visit+t.interaction)*100/max).toFixed(1)+'%';}
+      status.textContent=sorted.length?'Updated '+new Date().toLocaleString('en-SG',{timeZone:'Asia/Singapore'}):'No recorded activity for this period yet. Counts will appear when consenting visitors use the site.';
+      }catch(e){if(rev===featureUsageRevision&&currentUser?.id===userId)status.textContent='Unable to load feature analytics. Please refresh or sign in again.';}
     }
 
     function toggleAdminSidebar() {
@@ -325,7 +359,7 @@
                 return;
             }
             setAdminWorkspace(session.user, role);
-            const allowedPages = ['overview','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust'];
+            const allowedPages = ['overview','feature-usage','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust'];
             let requestedPage = (window.location.hash || '').replace('#', '');
             if (!allowedPages.includes(requestedPage)) {
                 try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
