@@ -44,7 +44,7 @@
       <button class="nav-btn" data-page="buddycoins" onclick="showAdminPage('buddycoins',this)"><span class="nav-icon">◉</span>Buddycoin Management</button>
       <button class="nav-btn" data-page="passport" onclick="showAdminPage('passport',this)"><span class="nav-icon">▤</span>Pet Passport</button>
       <button class="nav-btn" data-page="feature-usage" onclick="showAdminPage('feature-usage',this)"><span class="nav-icon">▥</span>Feature Usage</button>
-      <button id="privacy-nav" style="display:none" class="nav-btn" data-page="privacy" onclick="showAdminPage('privacy',this)"><span class="nav-icon">◈</span>Privacy Management Centre</button>
+      <button id="privacy-nav" style="display:none" class="nav-btn" data-page="privacy" onclick="showAdminPage('privacy',this)"><span class="nav-icon">◈</span>Privacy Management Centre <span id="security-alert-count" hidden aria-label="Unacknowledged security alerts" style="background:#a32929;color:#fff;border-radius:10px;padding:2px 8px;margin-left:4px"></span></button>
       <button class="nav-btn" data-page="map" onclick="showAdminPage('map',this)"><span class="nav-icon">⌖</span>Map Management</button>
       <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
       <button class="nav-btn" data-page="notifications" onclick="showAdminPage('notifications',this)"><span class="nav-icon">✉</span>Notification Monitoring</button>
@@ -100,7 +100,7 @@
       </section>
 
       
-<section id="page-privacy" class="module-panel"><div class="page-intro"><h1>Privacy Management Centre</h1><p>Restricted to the designated Data Protection Officer. Manual case and retention review; no export, deletion or external notifications.</p></div><button type="button" class="top-btn" onclick="loadPrivacyCentre()">Refresh register</button><p role="status" id="privacy-status">DPO access required.</p><div id="privacy-register"></div></section>
+<section id="page-privacy" class="module-panel"><div class="page-intro"><h1>Privacy Management Centre</h1><p>Restricted to the designated Data Protection Officer. Security alerts, manual case and retention review; no automatic breach declaration, regulatory reporting or deletion.</p></div><button type="button" class="top-btn" onclick="loadPrivacyCentre()">Refresh register</button><p role="status" id="privacy-status">DPO access required.</p><section id="security-alert-section" class="report-card" aria-labelledby="security-alert-heading" style="margin:12px 0"><h2 id="security-alert-heading">Security alerts</h2><p>New alerts are checked automatically while you are signed in. Acknowledgement records review; it does not resolve a privacy incident.</p><button type="button" class="top-btn" onclick="refreshSecurityAlerts()">Refresh security alerts</button><p id="security-alert-status" role="status">DPO access required.</p><div id="security-alert-register"></div></section><div id="privacy-register"></div></section>
 <section id="page-feature-usage" class="module-panel">
 <div class="page-intro"><h1>Website Feature Usage</h1><p>See which MyBuddy pages and tools visitors are interested in.</p></div>
 <div class="report-card" style="display:grid;gap:15px;">
@@ -279,7 +279,7 @@
         if (page === 'trust') loadIncidentReports();
         if (page === 'members') loadMembers();
         if (page === 'feature-usage') loadFeatureUsage();
-        if (page === 'privacy') loadPrivacyCentre();
+        if (page === 'privacy') { loadPrivacyCentre(); refreshSecurityAlerts(); }
     }
 
 
@@ -1124,16 +1124,67 @@ function privacyField(parent,label,type,value,choices){
 }
 function privacyButton(parent,label,handler){const b=privacyElement('button',label,parent);b.type='button';b.className='top-btn';b.style.margin='5px 5px 5px 0';b.addEventListener('click',handler);return b;}
 function privacyStatus(text){const e=document.getElementById('privacy-status');if(e)e.textContent=text;}
-function privacyClear(){privacyRevision++;privacyAllowed=false;document.getElementById('privacy-nav').style.display='none';document.getElementById('privacy-register').replaceChildren();privacyStatus('DPO access required.');}
+function privacyClear(){privacyRevision++;privacyAllowed=false;clearSecurityAlerts();document.getElementById('privacy-nav').style.display='none';document.getElementById('privacy-register').replaceChildren();privacyStatus('DPO access required.');}
 async function privacyCheck(){
   privacyClear();const uid=currentUser?.id,rev=privacyRevision;
   if(!uid||currentRole!=='super_admin'){privacyStatus('DPO access required.');return;}
   try{
     const {data,error}=await supabaseClient.rpc('admin_privacy_centre',{p_action:'check',p_payload:{}});
     if(rev!==privacyRevision||uid!==currentUser?.id)return;
-    if(!error&&data?.allowed){privacyAllowed=true;document.getElementById('privacy-nav').style.display='';if(location.hash==='#privacy')loadPrivacyCentre();}else privacyStatus('DPO access required.');
+    if(!error&&data?.allowed){privacyAllowed=true;document.getElementById('privacy-nav').style.display='';startSecurityAlerts();if(location.hash==='#privacy')loadPrivacyCentre();}else privacyStatus('DPO access required.');
   }catch(e){}
 }
+
+/* Private DPO security alert feed. Separate from the case forms, so periodic updates do not discard edits. */
+var securityAlertTimer=null, securityAlertEpoch=0, securityAlertBusy=false;
+function clearSecurityAlerts(){
+ securityAlertEpoch++;securityAlertBusy=false;
+ if(securityAlertTimer!==null){clearInterval(securityAlertTimer);securityAlertTimer=null;}
+ const badge=document.getElementById('security-alert-count'),root=document.getElementById('security-alert-register'),status=document.getElementById('security-alert-status');
+ if(badge){badge.hidden=true;badge.textContent='';}if(root)root.replaceChildren();if(status)status.textContent='DPO access required.';
+}
+function startSecurityAlerts(){
+ if(securityAlertTimer!==null)clearInterval(securityAlertTimer);
+ refreshSecurityAlerts();securityAlertTimer=setInterval(()=>{if(!document.hidden)refreshSecurityAlerts();},20000);
+}
+async function refreshSecurityAlerts(){
+ if(!privacyAllowed||!currentUser?.id||securityAlertBusy)return;
+ const root=document.getElementById('security-alert-register'),status=document.getElementById('security-alert-status'),badge=document.getElementById('security-alert-count');
+ const uid=currentUser.id,epoch=securityAlertEpoch,valid=()=>privacyAllowed&&currentUser?.id===uid&&securityAlertEpoch===epoch;
+ securityAlertBusy=true;
+ try{
+  const {data,error}=await supabaseClient.rpc('admin_security_alerts',{p_action:'list',p_alert_id:null});
+  if(!valid())return;
+  if(error||!data||!Array.isArray(data.alerts))throw Error('Unable to read private alerts');
+  badge.textContent=String(data.open_count);badge.hidden=!data.open_count;
+  status.textContent=data.open_count+' unacknowledged security alert(s) · WhatsApp '+(data.whatsapp_configured?'configured':'not configured')+' · Updated '+new Date().toLocaleTimeString('en-SG',{timeZone:'Asia/Singapore'});
+  if(!document.getElementById('page-privacy').classList.contains('active'))return;
+  const focused=root.contains(document.activeElement);
+  if(focused)return; // Do not destroy an action or focused card during polling.
+  root.replaceChildren();
+  if(!data.alerts.length)privacyElement('p','No security alerts recorded yet.',root);
+  for(const a of data.alerts){
+   const card=privacyElement('article',undefined,root);card.className='report-card';card.style.margin='10px 0';card.style.overflowWrap='anywhere';
+   privacyElement('h3',a.title+(a.acknowledged_at?' · Acknowledged':a.kind==='test'?' · Test only':' · Review required'),card);
+   privacyElement('p',new Date(a.created_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'})+' · Ref: '+a.id,card);
+   privacyElement('p',a.message,card);
+   if(a.kind==='suspected_breach')privacyElement('p','Privacy case: '+a.source_ref,card);
+   for(const c of a.channels||[])privacyElement('p',c.phase+' · '+c.channel+' · '+c.status.replaceAll('_',' ')+' · Attempts: '+c.attempts,card);
+   if(!(a.channels||[]).length)privacyElement('p',a.kind==='security_delivery_failure'?'See Notification Monitoring for the failed job; no recursive external message was created.':'No delivery job recorded. Review routing.',card);
+   if(!a.acknowledged_at){
+    const b=privacyButton(card,'Acknowledge alert',async()=>{
+     if(!valid())return;b.disabled=true;
+     try{const {data,error}=await supabaseClient.rpc('admin_security_alerts',{p_action:'acknowledge',p_alert_id:a.id});if(!valid())return;if(error||!data?.acknowledged)throw Error('Not acknowledged');b.textContent='Acknowledged';b.blur();await refreshSecurityAlerts();}
+     catch(e){if(valid()){b.disabled=false;status.textContent='Could not acknowledge this alert. Please refresh and try again.';}}
+    });
+   }
+  }
+ }catch(e){
+  if(valid()){root.replaceChildren();badge.hidden=true;badge.textContent='';status.textContent='Unable to verify security alerts. Refresh or check your DPO access.';}
+ }finally{if(valid())securityAlertBusy=false;}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&privacyAllowed)refreshSecurityAlerts();});
+
 async function privacyCall(action,payload){const {data,error}=await supabaseClient.rpc('admin_privacy_centre',{p_action:action,p_payload:payload});if(error)throw error;return data;}
 function privacySave(parent, label, action, payload){
   const reason=privacyField(parent,'Brief reason / evidence reference (no personal information)','text','');reason.maxLength=500;
