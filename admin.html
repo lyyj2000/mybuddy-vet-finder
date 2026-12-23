@@ -44,6 +44,7 @@
       <button class="nav-btn" data-page="buddycoins" onclick="showAdminPage('buddycoins',this)"><span class="nav-icon">◉</span>Buddycoin Management</button>
       <button class="nav-btn" data-page="passport" onclick="showAdminPage('passport',this)"><span class="nav-icon">▤</span>Pet Passport</button>
       <button class="nav-btn" data-page="feature-usage" onclick="showAdminPage('feature-usage',this)"><span class="nav-icon">▥</span>Feature Usage</button>
+      <button id="privacy-nav" style="display:none" class="nav-btn" data-page="privacy" onclick="showAdminPage('privacy',this)"><span class="nav-icon">◈</span>Privacy Management Centre</button>
       <button class="nav-btn" data-page="map" onclick="showAdminPage('map',this)"><span class="nav-icon">⌖</span>Map Management</button>
       <button class="nav-btn" data-page="audit" onclick="showAdminPage('audit',this)"><span class="nav-icon">◷</span>Audit &amp; Security</button>
       <button class="nav-btn" data-page="notifications" onclick="showAdminPage('notifications',this)"><span class="nav-icon">✉</span>Notification Monitoring</button>
@@ -99,6 +100,7 @@
       </section>
 
       
+<section id="page-privacy" class="module-panel"><div class="page-intro"><h1>Privacy Management Centre</h1><p>Restricted to the designated Data Protection Officer. Manual case and retention review; no export, deletion or external notifications.</p></div><button type="button" class="top-btn" onclick="loadPrivacyCentre()">Refresh register</button><p role="status" id="privacy-status">DPO access required.</p><div id="privacy-register"></div></section>
 <section id="page-feature-usage" class="module-panel">
 <div class="page-intro"><h1>Website Feature Usage</h1><p>See which MyBuddy pages and tools visitors are interested in.</p></div>
 <div class="report-card" style="display:grid;gap:15px;">
@@ -245,10 +247,11 @@
         const pill = document.querySelector('.admin-pill');
         if (pill) pill.textContent = role === 'super_admin' ? '● SUPER ADMIN' : '● ADMIN';
         loadAllData();
+        privacyCheck();
     }
 
     const ADMIN_PAGE_TITLES = {
-        overview: 'Dashboard Overview', 'feature-usage': 'Website Feature Usage', members: 'Member Management', bookings: 'Booking Management',
+        overview: 'Dashboard Overview', 'feature-usage': 'Website Feature Usage', privacy: 'Privacy Management Centre', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
         referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', trust: 'Trust & Safety'
     };
@@ -276,6 +279,7 @@
         if (page === 'trust') loadIncidentReports();
         if (page === 'members') loadMembers();
         if (page === 'feature-usage') loadFeatureUsage();
+        if (page === 'privacy') loadPrivacyCentre();
     }
 
 
@@ -330,6 +334,7 @@
     }
 
     async function adminLogout() {
+        privacyClear();
         currentUser = null;
         currentRole = null;
         await supabaseClient.auth.signOut();
@@ -359,7 +364,7 @@
                 return;
             }
             setAdminWorkspace(session.user, role);
-            const allowedPages = ['overview','feature-usage','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust'];
+            const allowedPages = ['overview','feature-usage','privacy','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust'];
             let requestedPage = (window.location.hash || '').replace('#', '');
             if (!allowedPages.includes(requestedPage)) {
                 try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
@@ -1103,6 +1108,99 @@ const { data: members, error } = await supabaseClient
         loadBookings();
     }
 
+
+// DPO-only Privacy Centre: no direct member data, only controlled register.
+let privacyRevision=0,privacyOffset=0,privacyAllowed=false;
+function privacyElement(tag, text, parent){
+  const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(parent)parent.appendChild(e);return e;
+}
+function privacyField(parent,label,type,value,choices){
+  const l=privacyElement('label',undefined,parent);l.style.display='grid';l.style.gap='4px';l.style.margin='8px 0';privacyElement('span',label,l);
+  const e=privacyElement(choices?'select':'input',undefined,l);
+  if(choices)choices.forEach(([v,t])=>{const o=privacyElement('option',t,e);o.value=v;});
+  else e.type=type;
+  if(type==='checkbox'){e.checked=!!value;e.style.width='fit-content';}else e.value=value??'';
+  e.style.padding='8px';e.style.maxWidth='100%';return e;
+}
+function privacyButton(parent,label,handler){const b=privacyElement('button',label,parent);b.type='button';b.className='top-btn';b.style.margin='5px 5px 5px 0';b.addEventListener('click',handler);return b;}
+function privacyStatus(text){const e=document.getElementById('privacy-status');if(e)e.textContent=text;}
+function privacyClear(){privacyRevision++;privacyAllowed=false;document.getElementById('privacy-nav').style.display='none';document.getElementById('privacy-register').replaceChildren();privacyStatus('DPO access required.');}
+async function privacyCheck(){
+  privacyClear();const uid=currentUser?.id,rev=privacyRevision;
+  if(!uid||currentRole!=='super_admin'){privacyStatus('DPO access required.');return;}
+  try{
+    const {data,error}=await supabaseClient.rpc('admin_privacy_centre',{p_action:'check',p_payload:{}});
+    if(rev!==privacyRevision||uid!==currentUser?.id)return;
+    if(!error&&data?.allowed){privacyAllowed=true;document.getElementById('privacy-nav').style.display='';if(location.hash==='#privacy')loadPrivacyCentre();}else privacyStatus('DPO access required.');
+  }catch(e){}
+}
+async function privacyCall(action,payload){const {data,error}=await supabaseClient.rpc('admin_privacy_centre',{p_action:action,p_payload:payload});if(error)throw error;return data;}
+function privacySave(parent, label, action, payload){
+  const reason=privacyField(parent,'Brief reason / evidence reference (no personal information)','text','');reason.maxLength=500;
+  const message=privacyElement('p','',parent);message.setAttribute('role','status');
+  const b=privacyButton(parent,label,async()=>{
+    if(!reason.value.trim()){message.textContent='Enter a brief reason.';return;}
+    const uid=currentUser?.id,rev=privacyRevision;b.disabled=true;
+    try{await privacyCall(action,{...payload(),reason:reason.value.trim()});if(uid!==currentUser?.id||rev!==privacyRevision)return;privacyStatus('Saved in audit history.');await loadPrivacyCentre();}
+    catch(e){if(uid===currentUser?.id&&rev===privacyRevision)message.textContent=e?.message==='DPO access required'?'DPO access required.':'Unable to save. '+(e?.message||'Refresh and retry.');}
+    finally{b.disabled=false;}
+  });
+}
+function privacyCard(root,title){const a=privacyElement('details',undefined,root);a.className='report-card';a.style.margin='10px 0';privacyElement('summary',title,a).style.fontWeight='700';return a;}
+const privacyTypes=[['access','Access'],['correction','Correction'],['withdrawal','Consent withdrawal'],['closure','Account closure'],['complaint','Complaint'],['breach','Suspected breach — immediate escalation'],['retention','Retention review']];
+const privacyStates=['received','verifying','assessing','in_progress','response_sent','closed'].map(x=>[x,x.replaceAll('_',' ')]);
+async function loadPrivacyCentre(){
+  const root=document.getElementById('privacy-register');root.replaceChildren();
+  if(!privacyAllowed){privacyStatus('Checking DPO access…');return;}
+  const uid=currentUser?.id,rev=++privacyRevision;
+  privacyStatus('Loading private register…');
+  try{
+    const d=await privacyCall('snapshot',{offset:privacyOffset});
+    if(uid!==currentUser?.id||rev!==privacyRevision)return;
+    privacyStatus('DPO-only register · '+d.case_count+' recorded requests · '+d.retention.length+' retention categories');
+    const create=privacyCard(root,'New privacy request');
+    const cat=privacyField(create,'Request type','', 'access',privacyTypes);
+    const date=privacyField(create,'Date received (Singapore)','date',d.today);
+    const ref=privacyField(create,'Non-sensitive case reference (optional)','text','');ref.maxLength=100;
+    const next=privacyField(create,'Next action (no names, email, medical data or GPS)','text','');next.maxLength=500;
+    privacySave(create,'Record request','create_case',()=>({category:cat.value,received_on:date.value,reference:ref.value,next_action:next.value}));
+    privacyElement('h2','Privacy requests',root);
+    if(!d.cases.length)privacyElement('p','No requests recorded on this page.',root);
+    for(const c of d.cases){
+      const title=privacyTypes.find(x=>x[0]===c.category)?.[1]||c.category;
+      const due=c.urgent?' · URGENT: assess immediately':c.checkpoint?' · 30-day checkpoint '+c.checkpoint+(c.checkpoint<=d.today&&c.status!=='closed'?' — review now':''):'';
+      const a=privacyCard(root,title+' · '+c.status.replaceAll('_',' ')+' · '+c.received_on+due);
+      privacyElement('p','Case ID: '+c.id+(c.reference?' · Ref: '+c.reference:''),a);
+      if(c.legal_hold)privacyElement('p','Legal hold recorded. No deletion will be performed.',a);
+      if(c.urgent)privacyElement('p','Escalate immediately to DPO/counsel for incident assessment; this is not a breach notification system.',a);
+      const status=privacyField(a,'Status','',c.status,privacyStates);
+      const verified=privacyField(a,'Identity verified where applicable','checkbox',c.verified);
+      const hold=privacyField(a,'Legal hold recorded','checkbox',c.legal_hold);
+      const next=privacyField(a,'Next action / non-sensitive evidence reference','text',c.next_action);next.maxLength=500;
+      const expected=privacyField(a,'Expected response date','date',c.expected_response);
+      const notice=privacyField(a,'Written extension notice actually sent on','date',c.extension_notice);
+      privacySave(a,'Save case update','update_case',()=>({id:c.id,version:c.version,status:status.value,verified:verified.checked,legal_hold:hold.checked,next_action:next.value,expected_response:expected.value,extension_notice:notice.value}));
+    }
+    if(privacyOffset>0)privacyButton(root,'Previous 100',()=>{privacyOffset=Math.max(0,privacyOffset-100);loadPrivacyCentre();});
+    if(d.case_count>privacyOffset+100)privacyButton(root,'Next 100',()=>{privacyOffset+=100;loadPrivacyCentre();});
+    privacyElement('h2','Retention review register',root);
+    privacyElement('p','Initial review dates are planning dates, not deletion dates or legal deadlines. Record approved duration, reviewer and evidence only after review. No automated deletion or holding of external systems is triggered by these controls.',root);
+    for(const t of d.retention){
+      const a=privacyCard(root,t.category+' · '+t.decision+' · review '+t.review_on+(t.review_on<=d.today?' — due':''));
+      privacyElement('p',t.proposed_rule,a);
+      const decision=privacyField(a,'Policy decision','',t.decision,[['pending','Pending'],['reviewed','Reviewed, not approved'],['approved','Approved, evidence recorded']]);
+      const date=privacyField(a,'Next review date','date',t.review_on);
+      const rationale=privacyField(a,'Duration, rationale, reviewer and evidence (no member data)','text',t.rationale);rationale.maxLength=1000;
+      const hold=privacyField(a,'Category retention / legal hold review flag','checkbox',t.legal_hold);
+      privacySave(a,'Save retention review','update_retention',()=>({category:t.category,version:t.version,decision:decision.value,review_on:date.value,rationale:rationale.value,legal_hold:hold.checked}));
+    }
+    privacyElement('h2','Latest 100 audit events',root);
+    if(!d.audit.length)privacyElement('p','No events yet.',root);
+    for(const x of d.audit)privacyElement('p',new Date(x.logged_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'})+' · '+x.subject_type+' '+x.subject_ref+' · '+x.action+' · '+(x.prior_status||'—')+' → '+x.new_status+' · '+x.reason,root);
+  }catch(e){if(uid===currentUser?.id&&rev===privacyRevision){root.replaceChildren();privacyStatus('Unable to load. Check DPO sign-in and refresh.');}}
+}
+
+    supabaseClient.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')privacyClear();});
     init();
 
     // =====================================================================
