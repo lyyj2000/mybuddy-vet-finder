@@ -1157,7 +1157,7 @@ async function refreshSecurityAlerts(){
   if(!valid())return;
   if(error||!data||!Array.isArray(data.alerts))throw Error('Unable to read private alerts');
   badge.textContent=String(data.open_count);badge.hidden=!data.open_count;
-  status.textContent=data.open_count+' unacknowledged security alert(s) · WhatsApp '+(data.whatsapp_configured?'configured':'not configured')+' · Updated '+new Date().toLocaleTimeString('en-SG',{timeZone:'Asia/Singapore'});
+  status.textContent=data.open_count+' unacknowledged security alert(s) · WhatsApp recipient '+(data.whatsapp_configured?'configured':'not configured')+' · Updated '+new Date().toLocaleTimeString('en-SG',{timeZone:'Asia/Singapore'});
   if(!document.getElementById('page-privacy').classList.contains('active'))return;
   const focused=root.contains(document.activeElement);
   if(focused)return; // Do not destroy an action or focused card during polling.
@@ -1223,7 +1223,7 @@ async function loadPrivacyCentre(){
       const a=privacyCard(root,title+' · '+c.status.replaceAll('_',' ')+' · '+c.received_on+due);
       privacyElement('p','Case ID: '+c.id+(c.reference?' · Ref: '+c.reference:''),a);
       if(c.legal_hold)privacyElement('p','Legal hold recorded. No deletion will be performed.',a);
-      if(c.urgent)privacyElement('p','Escalate immediately to DPO/counsel for incident assessment; this is not a breach notification system.',a);
+      if(c.urgent)privacyElement('p','Escalate immediately to DPO/counsel for incident assessment; This does not notify the regulator or affected individuals automatically.',a);
       const status=privacyField(a,'Status','',c.status,privacyStates);
       const verified=privacyField(a,'Identity verified where applicable','checkbox',c.verified);
       const hold=privacyField(a,'Legal hold recorded','checkbox',c.legal_hold);
