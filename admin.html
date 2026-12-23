@@ -1200,6 +1200,32 @@ function privacySave(parent, label, action, payload){
 function privacyCard(root,title){const a=privacyElement('details',undefined,root);a.className='report-card';a.style.margin='10px 0';privacyElement('summary',title,a).style.fontWeight='700';return a;}
 const privacyTypes=[['access','Access'],['correction','Correction'],['withdrawal','Consent withdrawal'],['closure','Account closure'],['complaint','Complaint'],['breach','Suspected breach — immediate escalation'],['retention','Retention review']];
 const privacyStates=['received','verifying','assessing','in_progress','response_sent','closed'].map(x=>[x,x.replaceAll('_',' ')]);
+async function renderRetentionReview(root,uid,rev){
+  const card=privacyElement('section',undefined,root);card.className='report-card';card.style.margin='12px 0';
+  privacyElement('h2','Daily data retention review',card);
+  const status=privacyElement('p','Loading retention preview…',card);status.setAttribute('role','status');
+  try{
+    const {data:d,error}=await supabaseClient.rpc('admin_retention_review');
+    if(uid!==currentUser?.id||rev!==privacyRevision||!privacyAllowed)return;
+    if(error||!d)throw error||new Error('No preview returned');
+    status.textContent='Preview only — no automatic deletion. '+(d.scanned_at?'Last scan: '+new Date(d.scanned_at).toLocaleString('en-SG',{timeZone:'Asia/Singapore'})+' SGT.':'No scan available yet.')+' Scheduled daily at 2 am Singapore time.';
+    privacyElement('p','Legal holds on cases: '+(d.case_legal_hold_count??'Unknown')+' · Open cases: '+(d.open_case_count??'Unknown')+'. All potential removal requires a separate approved policy and case-specific review.',card);
+    if(!d.findings?.length){privacyElement('p','No findings available. Check the scheduled scan.',card);return;}
+    const flagged=d.findings.filter(f=>Number(f.candidate_count)>0).length;
+    privacyElement('p',d.findings.length+' checks · '+flagged+' with records flagged for review. Manual checks are not counted as cleared.',card);
+    for(const p of (d.policies||[])){
+      const checks=d.findings.filter(f=>f.category===p.category);
+      const group=privacyCard(card,p.category+' · '+p.decision+(p.legal_hold?' · LEGAL HOLD':'')+(checks.some(f=>Number(f.candidate_count)>0)?' · Review needed':''));
+      privacyElement('p','Policy review date: '+(p.review_on||'Not set')+'. '+(p.legal_hold||d.case_legal_hold_count>0?'Hold present: no removal.':'Not authorised for removal.'),group);
+      for(const f of checks){
+        const item=privacyElement('div',undefined,group);item.style.padding='8px 0';item.style.borderTop='1px solid var(--line)';
+        privacyElement('strong',f.check,item);
+        privacyElement('p',(f.total===null?'Not measured in database':'Records: '+f.total)+' · '+(f.candidate_count===null?'Manual assessment':(f.kind==='existing_expiry'?'Overdue / incomplete: ':'For review: ')+f.candidate_count),item).style.margin='4px 0';
+        privacyElement('p',f.note,item).style.margin='4px 0';
+      }
+    }
+  }catch(e){if(uid===currentUser?.id&&rev===privacyRevision&&privacyAllowed)status.textContent='Retention preview unavailable. Refresh the register and retry. No records were removed.';}
+}
 async function loadPrivacyCentre(){
   const root=document.getElementById('privacy-register');root.replaceChildren();
   if(!privacyAllowed){privacyStatus('Checking DPO access…');return;}
@@ -1209,6 +1235,7 @@ async function loadPrivacyCentre(){
     const d=await privacyCall('snapshot',{offset:privacyOffset});
     if(uid!==currentUser?.id||rev!==privacyRevision)return;
     privacyStatus('DPO-only register · '+d.case_count+' recorded requests · '+d.retention.length+' retention categories');
+    void renderRetentionReview(root,uid,rev);
     const create=privacyCard(root,'New privacy request');
     const cat=privacyField(create,'Request type','', 'access',privacyTypes);
     const date=privacyField(create,'Date received (Singapore)','date',d.today);
