@@ -149,11 +149,11 @@
 
       <section id="page-bookings" class="module-panel"><div class="page-intro"><h1>Booking Management</h1><p>Review and manage bookings submitted through MyBuddy services.</p></div><h2 class="section-title">📅 Vendor Bookings</h2><div id="bookings-container" class="table-wrap"><p class="loading-text">Loading bookings...</p></div></section>
 
-      <section id="page-buddycoins" class="module-panel"><div class="page-intro"><h1>Buddycoin Management</h1><p>Review reward activity and maintain a transparent transaction history.</p></div><h2 class="section-title">🐾 Click &amp; Connect — Meetup Reward Approvals</h2><p style="font-size:13px;color:#64748B;margin:0 0 14px;">Approve verified meetups to award 100 Buddycoins to the host and 50 Buddycoins to the seeker.</p><div id="meetup-rewards-container"><p class="loading-text">Loading meetup approvals...</p></div><div class="module-placeholder" style="margin-top:18px;"><h2>More Buddycoin controls coming later</h2><p>Member balances, transaction history and monthly reward-limit management will be added in a later stage.</p><span class="placeholder-tag">STAGE B · IN PROGRESS</span></div></section>
+      <section id="page-buddycoins" class="module-panel"><div class="page-intro"><h1>Buddycoin Management</h1><p>Review reward activity and maintain a transparent transaction history.</p></div><h2 class="section-title">🐾 Click &amp; Connect — Meetup Reward Approvals</h2><p style="font-size:13px;color:#64748B;margin:0 0 14px;">Approve verified meetups to award 100 Buddycoins to the host and 50 Buddycoins to the seeker.</p><div id="meetup-rewards-container"><p class="loading-text">Loading meetup approvals...</p></div><div class="report-card" style="margin-top:18px"><h2 class="section-title">Member balances and transaction history</h2><label for="secure-coin-member">Select a member</label><select id="secure-coin-member" style="display:block;width:100%;padding:10px;margin:8px 0" onchange="loadSecureLedger()"><option value="">Select a member</option></select><button class="top-btn" onclick="loadSecureCoinMembers()">Refresh member list</button><div id="secure-coin-ledger" aria-live="polite"></div></div><div class="report-card"><h2 class="section-title">Reward reconciliation</h2><p>Records that require Super Admin review. An entry is not proof of an incorrect balance.</p><button class="top-btn" onclick="loadSecureReconciliation()">Refresh reconciliation</button><div id="secure-coin-reconcile" aria-live="polite"></div></div></section>
 
-      <section id="page-passport" class="module-panel"><div class="page-intro"><h1>Pet Passport Management</h1><p>Support members with their pet profiles and passport records.</p></div><div class="module-placeholder"><h2>Pet Passport tools are being prepared</h2><p>This area will provide controlled support for pet records while preserving member privacy and database security.</p><span class="placeholder-tag">PLANNED MODULE · STAGE B</span></div></section>
+      <section id="page-passport" class="module-panel"><div class="page-intro"><h1>Pet Passport Management</h1><p>Support members with their pet profiles and passport records.</p></div><div class="report-card"><p>Search pet or owner name, or record ID. Private care details remain private.</p><label for="secure-passport-search">Pet or owner search</label><input id="secure-passport-search" maxlength="100" type="search" style="display:block;width:100%;padding:10px;margin:8px 0" placeholder="Pet or owner name"><button class="top-btn" onclick="loadSecurePassport()">Search / refresh</button><div id="secure-passport-results" aria-live="polite"></div></div></section>
 
-      <section id="page-map" class="module-panel"><div class="page-intro"><h1>Map Management</h1><p>Oversee MyBuddy map content and community-submitted information.</p></div><div class="module-placeholder"><h2>Map management tools are being prepared</h2><p>Map Reports are available under Existing Operations. Additional map controls will be added after their workflows and permissions are reviewed.</p><span class="placeholder-tag">PLANNED MODULE · STAGE C</span></div></section>
+      <section id="page-map" class="module-panel"><div class="page-intro"><h1>Map Management</h1><p>Oversee MyBuddy map content and community-submitted information.</p></div><div class="report-card"><h2 class="section-title">Public map sessions</h2><p>Review active or hidden listings. Restrict public visibility without editing members’ private records. No meetup rewards are issued from this screen.</p><button class="top-btn" onclick="loadSecureMap()">Refresh sessions</button><div id="secure-map-results" aria-live="polite"></div></div></section>
 
       <section id="page-referrals" class="module-panel"><div class="page-intro"><h1>Referral Rewards</h1><p>Review member referrals and reward approvals.</p></div><div id="referrals-container"><p class="loading-text">Loading referrals...</p></div></section>
 
@@ -179,7 +179,7 @@
             <button class="top-btn" onclick="loadMemberAccountAudit()" style="background:#1f7a4d;color:white;border:0;">Refresh history</button>
           </div>
           <div id="member-account-audit-container" style="margin-top:18px;"><p class="loading-text">Audit history will appear here.</p></div>
-        </div>
+        </div><div class="report-card"><h2 class="section-title">Admin Centre action history</h2><p>Super Admin only. Reasons and actions are recorded by the server.</p><button class="top-btn" onclick="loadSecureAudit()">Refresh action history</button><div id="secure-centre-audit" aria-live="polite"></div></div>
       </section>
 
       <section id="page-notifications" class="module-panel">
@@ -274,7 +274,13 @@
         if (window.location.hash !== '#' + page) {
             history.replaceState(null, '', window.location.pathname + window.location.search + '#' + page);
         }
-        if (page === 'audit') loadMemberAccountAudit();
+        if (page === 'audit') {loadMemberAccountAudit();loadSecureAudit();}
+        if (page === 'passport') loadSecurePassport();
+        if (page === 'map') loadSecureMap();
+        if (page === 'buddycoins') {loadSecureCoinMembers();loadSecureReconciliation();}
+        if (page === 'bookings') loadBookings();
+        if (page === 'reports') loadReports();
+        if (page === 'referrals') loadReferrals();
         if (page === 'notifications') loadNotificationMonitoring();
         if (page === 'trust') loadIncidentReports();
         if (page === 'members') loadMembers();
@@ -335,6 +341,7 @@
 
     async function adminLogout() {
         privacyClear();
+        clearSecureAdmin();
         currentUser = null;
         currentRole = null;
         await supabaseClient.auth.signOut();
@@ -879,234 +886,9 @@ const { data: members, error } = await supabaseClient
         alert('Meetup rejected. No Buddycoins were awarded.'); await loadMeetupRewards();
     }
 
-    async function loadReferrals() {
-        const container = document.getElementById('referrals-container');
-        container.innerHTML = '<p class="loading-text">Loading referrals...</p>';
-
-        const { data: claims, error } = await supabaseClient.rpc('admin_list_referrals', {
-            p_show_history: showHistory
-        });
-
-        if (error) {
-            container.innerHTML = `<p style="color:red;">Unable to load referrals: ${error.message}</p>`;
-            return;
-        }
-
-        if (!claims || claims.length === 0) {
-            container.innerHTML = '<p class="loading-text">No referrals found.</p>';
-            return;
-        }
-
-        let html = '';
-        claims.forEach(claim => {
-            const claimId = claim.claim_id;
-            const referrerEmail = claim.referrer_email || 'Unknown';
-            const claimDate = claim.created_at
-                ? new Date(claim.created_at).toLocaleDateString()
-                : 'Date unavailable';
-
-            html += `
-                <div class="report-card">
-                    <div class="report-header">
-                        <div>
-                            <h3 style="margin:0; font-size:16px;">Referrer: ${referrerEmail}</h3>
-                            <p style="margin:4px 0; font-size:12px; color:#64748B;">Date: ${claimDate}</p>
-                        </div>
-                        ${!showHistory ? `
-                        <div style="display:flex; gap:8px;">
-                            <button class="btn-approve" style="padding:8px 12px; font-size:12px; flex:none;" onclick="approveReferral('${claimId}')">✅ Approve &amp; Award 100 🪙</button>
-                            <button class="btn-reject" style="padding:8px 12px; font-size:12px; flex:none;" onclick="rejectReferral('${claimId}')">❌ Reject</button>
-                        </div>` : `<span class="badge">${String(claim.claim_status || 'unknown').toUpperCase()}</span>`}
-                    </div>
-                </div>
-            `;
-        });
-        container.innerHTML = html;
-    }
-
-    async function approveReferral(claimId) {
-        if (!confirm('Approve this referral and award 100 Buddycoins to the sender?')) return;
-
-        const { data, error } = await supabaseClient.rpc('admin_approve_referral', {
-            p_claim_id: claimId
-        });
-
-        if (error) {
-            alert('Referral approval failed: ' + error.message);
-            return;
-        }
-        if (!data || data.success !== true) {
-            alert('Referral was not approved: ' + (data?.message || 'The server did not confirm the approval.'));
-            return;
-        }
-
-        alert('Referral approved! 100 Buddycoins sent to the sender.');
-        await loadReferrals();
-    }
-
-    async function rejectReferral(claimId) {
-        if (!confirm('Reject this referral?')) return;
-
-        const { data, error } = await supabaseClient.rpc('admin_reject_referral', {
-            p_claim_id: claimId
-        });
-
-        if (error) {
-            alert('Referral rejection failed: ' + error.message);
-            return;
-        }
-        if (!data || data.success !== true) {
-            alert('Referral was not rejected: ' + (data?.message || 'The server did not confirm the rejection.'));
-            return;
-        }
-
-        alert('Referral rejected.');
-        await loadReferrals();
-    }
-
-    // =====================================================================
-    //  MAP REPORTS
-    // =====================================================================
-    async function loadReports() {
-        let query = supabaseClient.from('map_reports').select('*').order('created_at', { ascending: false });
-        
-        if (!showHistory) {
-            query = query.eq('status', 'pending');
-        } else {
-            query = query.neq('status', 'pending');
-        }
-
-        const { data: reports, error } = await query;
-        const container = document.getElementById('reports-container');
-        
-        if (error) {
-            container.innerHTML = `<p style="color:red;">Error: ${error.message}</p>`;
-            return;
-        }
-
-        if (reports.length === 0) {
-            container.innerHTML = `<p class="loading-text">No reports found.</p>`;
-            return;
-        }
-
-        let html = '';
-        reports.forEach(r => {
-            let evidenceHTML = r.evidence_url ? `<p style="font-size:12px; font-weight:700; margin-top:15px; margin-bottom:5px;">Evidence:</p><img src="${r.evidence_url}" class="evidence-img">` : '';
-            
-            html += `<div class="report-card">
-                <div class="report-header">
-                    <div>
-                        <h3 style="margin:0 0 5px 0; font-size:18px;">${r.place_name}</h3>
-                        <p style="margin:0; font-size:13px; color:#64748B;">Submitted by: ${r.user_id.substring(0,8)}...</p>
-                    </div>
-                    <span class="badge">${r.report_type.toUpperCase()}</span>
-                </div>
-                <p style="background:#F8FAFC; padding:10px; border-radius:8px; font-size:14px; margin:10px 0;">${r.report_content}</p>
-                ${evidenceHTML}
-                <div class="btn-group">`;
-                
-            if (!showHistory) {
-                html += `<button class="btn-approve" onclick="handleReport('${r.id}', '${r.user_id}', 'approved')">✅ Approve & Award 20 🪙</button>
-                         <button class="btn-reject" onclick="handleReport('${r.id}', '${r.user_id}', 'rejected')">❌ Reject</button>`;
-            } else {
-                let color = r.status === 'approved' ? '#10B981' : '#EF4444';
-                html += `<p style="font-size:13px; color:${color}; font-weight:800; text-transform:uppercase;">Status: ${r.status}</p>`;
-            }
-            html += `</div></div>`;
-        });
-        container.innerHTML = html;
-    }
-
-    async function handleReport(reportId, userId, status) {
-        const action = status === 'approved' ? 'approve' : 'reject';
-        const feedback = prompt(`Enter optional feedback for the user:`);
-        if (feedback === null) return; 
-
-        if (!confirm(`Are you sure you want to ${action} this report?`)) return;
-
-        const { data: updateData, error: updateError } = await supabaseClient.from('map_reports')
-            .update({ status: status, admin_feedback: feedback || null }).eq('id', reportId).select();
-            
-        if (updateError) return alert("Error updating: " + updateError.message);
-        if (!updateData || updateData.length === 0) return alert("Security Error: Permission denied.");
-
-        if (status === 'approved') {
-            const { data, error: tokenError } = await supabaseClient.rpc('award_tokens', {
-                p_user_id: userId, p_amount: 20, p_type: 'map_report', p_ref_id: reportId
-            });
-            if (tokenError) alert("Error awarding tokens: " + tokenError.message);
-            else if (data && data.success) alert("✅ Report approved and 20 Buddycoins awarded!");
-            else if (data && !data.success) alert("Report approved, but tokens not awarded: " + data.message);
-        }
-        loadReports();
-    }
-
-    // =====================================================================
-    //  VENDOR BOOKINGS
-    // =====================================================================
-    async function loadBookings() {
-        let query = supabaseClient.from('appointments').select('*').order('created_at', { ascending: false });
-
-        if (!showHistory) {
-            query = query.eq('status', 'pending');
-        } else {
-            query = query.neq('status', 'pending');
-        }
-
-        const { data: bookings, error } = await query;
-        const container = document.getElementById('bookings-container');
-        
-        if (error) {
-            container.innerHTML = `<p style="color:red;">Error: ${error.message}</p>`;
-            return;
-        }
-
-        if (!bookings || bookings.length === 0) {
-            container.innerHTML = `<p class="loading-text">No bookings found.</p>`;
-            return;
-        }
-
-        let html = '<table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">';
-        html += '<tr style="border-bottom: 2px solid #E2E8F0;"><th style="padding: 8px;">Code</th><th style="padding: 8px;">Place</th><th style="padding: 8px;">Date</th><th style="padding: 8px;">Action / Status</th></tr>';
-        
-        bookings.forEach(b => {
-            html += '<tr style="border-bottom: 1px solid #E2E8F0;">';
-            html += `<td style="padding: 8px; font-weight: 800; color: #3B82F6;">${b.reference_code}</td>`;
-            html += `<td style="padding: 8px;">${b.place_name}</td>`;
-            html += `<td style="padding: 8px; color: #64748B;">${new Date(b.created_at).toLocaleDateString()}</td>`;
-            html += '<td style="padding: 8px;">';
-            
-            if (!showHistory) {
-                html += `<button class="btn-approve" style="padding: 4px 8px; font-size: 11px;" onclick="approveBooking('${b.id}', '${b.user_id}', '${b.reference_code}')">✅ Verify & Award 20 🪙</button>`;
-            } else {
-                html += `<span style="font-weight: 800; color: #10B981; font-size: 11px; text-transform: uppercase;">${b.status}</span>`;
-            }
-            
-            html += '</td></tr>';
-        });
-        html += '</table>';
-        container.innerHTML = html;
-    }
-
-    async function approveBooking(bookingId, userId, refCode) {
-        if (!confirm("Verify this booking and award 20 Buddycoins?")) return;
-        
-        const { data: updateData, error: updateError } = await supabaseClient.from('appointments')
-            .update({ status: 'completed' }).eq('id', bookingId).select();
-            
-        if (updateError) return alert("Error: " + updateError.message);
-        if (!updateData || updateData.length === 0) return alert("Security Error: Permission denied.");
-        
-        const { data, error: tokenError } = await supabaseClient.rpc('award_tokens', {
-            p_user_id: userId, p_amount: 20, p_type: 'vendor_booking', p_ref_id: refCode
-        });
-
-        if (tokenError) alert("Error: " + tokenError.message);
-        else if (data?.success) alert("Booking verified and 20 Buddycoins awarded!");
-        else alert("Booking verified; reward not awarded: " + (data?.message || "No reward recorded"));
-
-        loadBookings();
-    }
+    async function loadReferrals(){return loadSecureOperations('referral','referrals-container');}
+    async function loadReports(){return loadSecureOperations('map_report','reports-container');}
+    async function loadBookings(){return loadSecureOperations('booking','bookings-container');}
 
 
 // DPO-only Privacy Centre: no direct member data, only controlled register.
@@ -1278,8 +1060,7 @@ async function loadPrivacyCentre(){
   }catch(e){if(uid===currentUser?.id&&rev===privacyRevision){root.replaceChildren();privacyStatus('Unable to load. Check DPO sign-in and refresh.');}}
 }
 
-    supabaseClient.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')privacyClear();});
-    init();
+    supabaseClient.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){privacyClear();currentUser=null;currentRole=null;clearSecureAdmin();document.getElementById('dashboard-content').classList.add('hidden');document.getElementById('auth-warning').classList.remove('hidden');}});
 
     // =====================================================================
     // TRUST & SAFETY — PRIVATE MEMBER INCIDENT REPORTS
@@ -1298,79 +1079,9 @@ async function loadPrivacyCentre(){
       mybuddy_rule_violation:'MyBuddy rule violation',
       other:'Other concern'
     };
-    async function loadIncidentReports() {
-      const box = document.getElementById('incident-reports-container');
-      if (!box) return;
-      box.innerHTML = '<p class="loading-text">Loading private reports…</p>';
-      const alertsBox = document.getElementById('incident-alerts-container');
-      if (alertsBox && currentUser) {
-        const {data: alerts} = await supabaseClient.from('notifications').select('id,message,created_at')
-          .eq('user_id',currentUser.id).eq('is_read',false).ilike('message','%Trust & Safety%').order('created_at',{ascending:false}).limit(20);
-        alertsBox.innerHTML = alerts && alerts.length ? '<div class="report-card" style="border-left:4px solid #b83d36;"><strong style="font-size:13px;">Admin safety alerts</strong>' + alerts.map(a => '<div style="font-size:12px;padding:9px 0;border-top:1px solid #e6ece8;">'+incidentEsc(a.message)+'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:5px;color:#718078;">'+new Date(a.created_at).toLocaleString()+'<button class="top-btn" onclick="markIncidentAlertRead(\''+a.id+'\')">Mark read</button></div></div>').join('') + '</div>' : '';
-      }
-      const {data, error} = await supabaseClient.from('member_incident_reports')
-        .select('*').order('created_at',{ascending:false}).limit(200);
-      if (error) { box.innerHTML = '<p style="color:#b83d36;">Unable to load reports: '+incidentEsc(error.message)+'</p>'; return; }
-      if (!data || !data.length) { box.innerHTML = '<p class="loading-text">No member incident reports have been submitted.</p>'; return; }
-      const priorityRank = { urgent: 3, high: 2, normal: 1 };
-      data.sort((a,b) => (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0) || new Date(b.created_at) - new Date(a.created_at));
-      const urgentCount = data.filter(r => r.priority === 'urgent' || r.urgency_requested).length;
-      const patternCount = data.filter(r => r.pattern_flag).length;
-      const duplicateCount = data.filter(r => r.duplicate_flag).length;
-      const openCount = data.filter(r => !['closed','dismissed'].includes(r.status)).length;
-      box.innerHTML = '<div class="report-card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:14px;">' +
-        '<div><strong style="font-size:20px;color:#b83d36;">'+urgentCount+'</strong><div style="font-size:11px;color:#718078;">Urgent</div></div>' +
-        '<div><strong style="font-size:20px;">'+openCount+'</strong><div style="font-size:11px;color:#718078;">Open cases</div></div>' +
-        '<div><strong style="font-size:20px;">'+patternCount+'</strong><div style="font-size:11px;color:#718078;">Pattern flags</div></div>' +
-        '<div><strong style="font-size:20px;">'+duplicateCount+'</strong><div style="font-size:11px;color:#718078;">Possible duplicates</div></div></div>' +
-        data.map(r => {
-        const ref = 'MB-' + String(r.id).replace(/-/g,'').slice(0,8).toUpperCase();
-        const urgent = r.priority === 'urgent' || r.urgency_requested;
-        const evidence = (r.evidence_paths || []).map((p,i) => '<button class="top-btn" style="margin:5px 5px 0 0;" onclick="openIncidentEvidence(\''+incidentEsc(p).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">Open evidence '+(i+1)+'</button>').join('');
-        return '<article class="report-card" style="border-left:4px solid '+(urgent?'#b83d36':'#d8e5dc')+';">' +
-          '<div class="report-header"><div><strong>'+ref+'</strong><div style="font-size:12px;color:#718078;margin-top:4px;">'+new Date(r.created_at).toLocaleString()+'</div></div><span class="badge">'+(urgent?'URGENT ATTENTION':incidentEsc(r.status).replace(/_/g,' ').toUpperCase())+'</span></div>'+
-          '<p style="font-size:12px;margin:6px 0;"><strong>Category:</strong> '+incidentEsc(INCIDENT_CATEGORY_LABELS[r.category]||r.category)+'</p>'+
-          '<p style="font-size:12px;margin:6px 0;"><strong>Reporter ID:</strong> '+incidentEsc(r.reporter_user_id)+'</p>'+
-          '<p style="font-size:12px;margin:6px 0;"><strong>Reported member ID:</strong> '+incidentEsc(r.reported_member_id)+'</p>'+
-          '<p style="font-size:13px;line-height:1.6;white-space:pre-wrap;">'+incidentEsc(r.description)+'</p>'+
-          (r.incident_date?'<p style="font-size:12px;"><strong>Incident date:</strong> '+incidentEsc(r.incident_date)+'</p>':'')+
-          (r.duplicate_flag?'<p style="color:#9b6a12;font-size:12px;font-weight:800;">Possible duplicate report'+(r.duplicate_of_id?' (reference '+incidentEsc(String(r.duplicate_of_id).slice(0,8))+')':'')+' — review before treating it as independent evidence.</p>':'')+
-          (r.pattern_flag?'<p style="color:#9b6a12;font-size:12px;font-weight:800;">Possible repeated pattern: reports from multiple distinct members. This is a review signal, not a finding of guilt.</p>':'')+
-          (r.screening_notes?'<p style="font-size:11px;color:#64748b;background:#f8fafc;padding:8px;border-radius:6px;">Screening note: '+incidentEsc(r.screening_notes)+'</p>':'')+
-          (evidence?'<div style="margin:8px 0;">'+evidence+'</div>':'')+
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:14px;">'+
-          '<label style="font-size:11px;color:#718078;">Status<select id="incident-status-'+r.id+'" style="display:block;width:100%;padding:9px;border:1px solid #dce5df;border-radius:7px;margin-top:4px;">'+INCIDENT_STATUS_OPTIONS.map(s=>'<option value="'+s+'" '+(r.status===s?'selected':'')+'>'+s.replace(/_/g,' ')+'</option>').join('')+'</select></label>'+
-          '<label style="font-size:11px;color:#718078;">Priority<select id="incident-priority-'+r.id+'" style="display:block;width:100%;padding:9px;border:1px solid #dce5df;border-radius:7px;margin-top:4px;">'+INCIDENT_PRIORITY_OPTIONS.map(s=>'<option value="'+s+'" '+(r.priority===s?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
-          '</div>'+
-          '<label style="display:block;font-size:11px;color:#718078;margin-top:9px;">Admin outcome<textarea id="incident-outcome-'+r.id+'" rows="2" style="display:block;width:100%;padding:9px;border:1px solid #dce5df;border-radius:7px;margin-top:4px;">'+incidentEsc(r.admin_outcome||'')+'</textarea></label>'+
-          '<label style="display:block;font-size:11px;color:#718078;margin-top:9px;">Investigation note (added to permanent history)<textarea id="incident-note-'+r.id+'" rows="2" style="display:block;width:100%;padding:9px;border:1px solid #dce5df;border-radius:7px;margin-top:4px;" placeholder="Record the reason for this update…"></textarea></label>'+
-          '<div class="btn-group"><button class="btn-approve" onclick="saveIncidentCase(\''+r.id+'\')">Save case update</button><button class="top-btn" onclick="loadIncidentHistory(\''+r.id+'\')">View case history</button></div>'+
-          '<div id="incident-history-'+r.id+'" style="margin-top:8px;"></div></article>';
-      }).join('');
-    }
-    async function markIncidentAlertRead(id) {
-      const {error}=await supabaseClient.from('notifications').update({is_read:true}).eq('id',id).eq('user_id',currentUser.id);
-      if(error){alert('Unable to mark alert as read: '+error.message);return;}
-      await loadIncidentReports();
-    }
-    async function openIncidentEvidence(path) {
-      const {data,error}=await supabaseClient.storage.from('member-incident-evidence').createSignedUrl(path,60);
-      if(error){alert('Unable to open evidence: '+error.message);return;}
-      window.open(data.signedUrl,'_blank','noopener');
-    }
-    async function saveIncidentCase(id) {
-      const status=document.getElementById('incident-status-'+id).value;
-      const priority=document.getElementById('incident-priority-'+id).value;
-      const outcome=document.getElementById('incident-outcome-'+id).value;
-      const notes=document.getElementById('incident-note-'+id).value;
-      const {error}=await supabaseClient.rpc('set_member_incident_case',{
-        p_report_id:id,p_status:status,p_priority:priority,
-        p_assigned_admin_id:currentUser.id,p_admin_outcome:outcome,p_notes:notes
-      });
-      if(error){alert('Unable to save case update: '+error.message);return;}
-      alert('Case update saved and recorded in the history.');
-      await loadIncidentReports();
-    }
+    async function loadIncidentReports(){return loadSecureTrust();}
+
+
     async function loadIncidentHistory(id) {
       const box=document.getElementById('incident-history-'+id);
       if(!box)return;
@@ -1383,6 +1094,61 @@ async function loadPrivacyCentre(){
         (h.previous_status||h.new_status?' · '+incidentEsc(h.previous_status||'—')+' → '+incidentEsc(h.new_status||'—'):'')+
         (h.notes?'<br>'+incidentEsc(h.notes):'')+'</p>').join('')+'</div>';
     }
+
+
+/* Protected Admin Centre integration. No direct writes to reward/status tables. */
+const secureVersions = new Map();
+const securePending = new Set();
+const secureBoxIds = ['bookings-container','reports-container','referrals-container','secure-passport-results','secure-map-results','secure-coin-ledger','secure-coin-reconcile','secure-centre-audit','incident-reports-container','incident-alerts-container'];
+function secureAllowed(){return !!currentUser && ['admin','super_admin'].includes(currentRole);}
+function secureSuper(){return secureAllowed()&&currentRole==='super_admin';}
+function secureEl(tag,parent,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text??'');if(cls)e.className=cls;if(parent)parent.appendChild(e);return e;}
+function secureCard(parent,title){const c=secureEl('article',parent,undefined,'report-card');c.style.overflowWrap='anywhere';secureEl('h3',c,title);return c;}
+function secureLine(p,label,v){const e=secureEl('p',p);secureEl('strong',e,label+': ');secureEl('span',e,v??'—');return e;}
+function secureDate(v){return v?new Date(v).toLocaleString('en-SG',{timeZone:'Asia/Singapore'}):'—';}
+function secureButton(parent,label,fn,cls='top-btn'){const e=secureEl('button',parent,label,cls);e.type='button';e.addEventListener('click',async()=>{if(e.disabled||!secureAllowed())return;e.disabled=true;try{await fn();}catch(err){if(secureAllowed())alert(err?.message||'Unable to complete action. Refresh before retrying.');}finally{e.disabled=false;}});return e;}
+function secureSelect(parent,label,items,selected){const l=secureEl('label',parent,label);l.style.display='block';const e=secureEl('select',l);e.style.cssText='display:block;width:100%;padding:9px;margin:5px 0 12px';for(const [value,title] of items){const o=secureEl('option',e,title);o.value=value;}e.value=selected??'';return e;}
+function secureText(parent,label,value='',max=1000){const l=secureEl('label',parent,label);l.style.display='block';const t=secureEl('textarea',l);t.style.cssText='display:block;width:100%;padding:9px;margin:5px 0 12px';t.rows=2;t.maxLength=max;t.value=value??'';return t;}
+function secureReason(label){const r=prompt(label+'\nA reason of 5–1,000 characters is required.');if(r===null)return null;const val=r.trim();if(val.length<5||val.length>1000)throw Error('Enter a reason of 5–1,000 characters.');return val;}
+async function secureRPC(name,args){if(!secureAllowed())throw Error('Authorised Admin required.');const uid=currentUser.id;const {data,error}=await supabaseClient.rpc(name,args);if(!secureAllowed()||currentUser.id!==uid)throw Error('Session changed; sign in again.');if(error)throw Error(error.message||'Request failed.');return data;}
+async function secureLoad(id,fetch,render){const box=document.getElementById(id);if(!box)return;const token=(secureVersions.get(id)||0)+1;secureVersions.set(id,token);const uid=currentUser?.id;const current=()=>secureAllowed()&&currentUser.id===uid&&secureVersions.get(id)===token;
+box.replaceChildren();if(!secureAllowed())return;secureEl('p',box,'Loading…','loading-text');try{const data=await fetch();if(!current())return;box.replaceChildren();render(box,data);}catch(e){if(current()){box.replaceChildren();secureEl('p',box,'Unable to load: '+(e.message||'Refresh and try again.'),'loading-text');}}}
+async function secureWrite(key,name,args,after){if(securePending.has(key))return;if(!secureAllowed())return;securePending.add(key);try{const r=await secureRPC(name,args);if(!r||r.success!==true){alert(r?.message||'The server did not confirm the action.');}else{let msg=r.message||'Action recorded.';if(Number.isInteger(r.rewarded_coins))msg+=' Buddycoins awarded: '+r.rewarded_coins+(r.skip_reason==='monthly_limit'?' (monthly limit reached)':'')+'.';alert(msg);}await after?.();}catch(e){if(secureAllowed()){alert('Action not confirmed: '+e.message+' Refresh before retrying.');await after?.();}}finally{securePending.delete(key);}}
+function clearSecureAdmin(){for(const id of secureBoxIds){secureVersions.set(id,(secureVersions.get(id)||0)+1);document.getElementById(id)?.replaceChildren();}const e=document.getElementById('secure-coin-member');if(e){e.replaceChildren();const o=secureEl('option',e,'Select a member');o.value='';}memberRecords=[];}
+async function loadSecureOperations(kind,id){const historical=showHistory;return secureLoad(id,()=>secureRPC('admin_get_operations',{p_kind:kind,p_history:historical,p_limit:100}),(box,rows)=>{
+if(!Array.isArray(rows)||!rows.length){secureEl('p',box,historical?'No reviewed records.':'No pending records.','loading-text');return;}
+for(const r of rows){const c=secureCard(box,kind==='referral'?'Referral request':r.place_name||'Unnamed listing');secureLine(c,'Member',r.member_name);secureLine(c,'Status',r.status);secureLine(c,'Submitted',secureDate(r.created_at));
+if(kind==='booking'){secureLine(c,'Reference',r.reference_code);secureLine(c,'Preferred visit',r.preferred_visit_date);secureLine(c,'Attendance claim',r.claim_submitted_at?secureDate(r.claim_submitted_at):'Not submitted');secureLine(c,'Actual visit',r.actual_visit_date);secureLine(c,'Member note',r.member_note);}
+if(kind==='map_report'){secureLine(c,'Type',r.report_type);secureLine(c,'Report',r.report_content);}
+if(kind==='referral'){secureLine(c,'Referred member',r.referred_member_name);secureLine(c,'Email verified',r.email_verified?'Yes':'No');secureLine(c,'Attribution verified',r.attribution_verified?'Yes':'No');}
+if(r.has_evidence){secureButton(c,'Open evidence (audited)',async()=>{const v=await secureRPC('admin_get_operation_evidence',{p_kind:kind,p_id:r.id});if(typeof v!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v))throw Error('No supported evidence available.');if(!c.isConnected)return;const img=secureEl('img',c);img.src=v;img.alt='Submitted evidence';img.style.cssText='display:block;max-width:100%;max-height:420px;object-fit:contain';});}
+if(historical){secureLine(c,'Recorded reward',r.rewarded_coins??'Not recorded');secureLine(c,'Review reason',r.review_reason??r.admin_feedback);}
+else if(secureSuper()){const buttons=secureEl('div',c,undefined,'btn-group');const allowed=kind==='booking'?!!r.claim_submitted_at:kind==='referral'?!!(r.email_verified&&r.attribution_verified):true;const b=secureButton(buttons,kind==='referral'?'Approve (50 Buddycoins)':'Approve (up to 20 Buddycoins)',()=>reviewSecureOperation(kind,r.id,'approve',id),'btn-approve');b.disabled=!allowed;secureButton(buttons,'Reject',()=>reviewSecureOperation(kind,r.id,'reject',id),'btn-reject');if(!allowed)secureEl('p',c,'Approval requires the member attendance claim or verified referral attribution.');}
+else secureEl('p',c,'Super Admin review required.');}
+});}
+async function reviewSecureOperation(kind,id,decision,box){if(!secureSuper())throw Error('Super Admin review required.');const reason=secureReason('Reason to '+decision+' this '+kind.replace('_',' ')+'?');if(reason===null||!confirm('Confirm '+decision+'? The server will check eligibility and record the review and any reward together.'))return;return secureWrite('operation:'+id,'admin_review_operation',{p_kind:kind,p_id:id,p_decision:decision,p_reason:reason},()=>loadSecureOperations(kind,box));}
+async function loadSecurePassport(){const q=document.getElementById('secure-passport-search')?.value.trim()||'';return secureLoad('secure-passport-results',()=>secureRPC('admin_get_passport_support',{p_search:q,p_limit:100}),(box,rows)=>{if(!rows?.length){secureEl('p',box,'No matching passports.','loading-text');return;}for(const r of rows){const c=secureCard(box,r.name||'Pet');secureLine(c,'Owner',r.owner_name);secureLine(c,'Species',r.species);secureLine(c,'Tier',r.tier);secureLine(c,'Created',secureDate(r.created_at));secureLine(c,'Lost pet',r.is_lost?'Yes':'No');secureLine(c,'Public consent',r.public_consent?'Yes':'No');secureLine(c,'Public visibility',r.hidden?'Restricted':'Subject to member consent and eligibility');if(r.hidden)secureLine(c,'Restriction reason',r.visibility_reason);if(r.hidden||(r.is_lost&&r.public_consent))secureButton(c,r.hidden?'Restore eligible public visibility':'Restrict public visibility',()=>secureVisibility('lost_pet',r.id,!r.hidden,loadSecurePassport));}});}
+async function loadSecureMap(){return secureLoad('secure-map-results',()=>secureRPC('admin_get_map_sessions',{p_limit:100}),(box,rows)=>{if(!rows?.length){secureEl('p',box,'No active or restricted map sessions.','loading-text');return;}for(const r of rows){const c=secureCard(box,r.place_name||'Map session');secureLine(c,'Member',r.member_name);secureLine(c,'Pet',r.pet_name);secureLine(c,'Created',secureDate(r.created_at));secureLine(c,'Expires',secureDate(r.expires_at));secureLine(c,'Accepted participants',r.accepted_participants);secureLine(c,'Visibility',r.hidden?'Restricted':r.is_active?'Active, subject to eligibility':'Inactive');if(r.hidden)secureLine(c,'Restriction reason',r.visibility_reason);secureButton(c,r.hidden?'Restore eligible public visibility':'Restrict public visibility',()=>secureVisibility('map_ping',r.id,!r.hidden,loadSecureMap));}});}
+async function secureVisibility(kind,id,hidden,refresh){const reason=secureReason(hidden?'Reason for restricting public visibility':'Reason for restoring eligible public visibility');if(reason===null||!confirm('Confirm visibility change? The private member record will not be deleted.'))return;return secureWrite('visibility:'+id,'admin_moderate_public_visibility',{p_kind:kind,p_id:id,p_hidden:hidden,p_reason:reason},refresh);}
+async function loadSecureCoinMembers(){const sel=document.getElementById('secure-coin-member');if(!sel||!secureAllowed())return;const prior=sel.value,uid=currentUser.id;try{const records=await secureRPC('admin_list_members');if(!secureAllowed()||currentUser.id!==uid)return;sel.replaceChildren();let o=secureEl('option',sel,'Select a member');o.value='';for(const r of records||[]){o=secureEl('option',sel,(r.full_name||r.email||'Member')+' · '+(r.tier||'—'));o.value=r.id;}if([...sel.options].some(x=>x.value===prior))sel.value=prior;await loadSecureLedger();}catch(e){if(secureAllowed())document.getElementById('secure-coin-ledger').textContent='Unable to load member list: '+e.message;}}
+async function loadSecureLedger(){const member=document.getElementById('secure-coin-member')?.value;if(!member){document.getElementById('secure-coin-ledger')?.replaceChildren();return;}return secureLoad('secure-coin-ledger',()=>secureRPC('admin_get_buddycoin_ledger',{p_member:member,p_limit:100,p_offset:0}),(box,r)=>{const c=secureCard(box,r.name||'Member');secureLine(c,'Current balance',r.balance);secureLine(c,'Lifetime Buddycoins',r.lifetime);secureLine(c,'Monthly booking rewards used',r.booking_used+' / 10');secureLine(c,'Monthly host rewards used',r.host_used+' / 5');secureLine(c,'Monthly participant rewards used',r.seeker_used+' / 5');if(secureSuper()&&member!==currentUser.id)secureButton(c,'Record balance correction',()=>secureCorrection(member,r.balance));secureEl('h3',box,'Latest 100 transactions');for(const t of r.transactions||[]){const tbox=secureCard(box,(t.amount>0?'+':'')+t.amount+' Buddycoins');secureLine(tbox,'Type',t.transaction_type);secureLine(tbox,'Recorded',secureDate(t.created_at));secureLine(tbox,'Reference',t.reference_id);if(t.correction_reason)secureLine(tbox,'Correction reason',t.correction_reason);}if(!r.transactions?.length)secureEl('p',box,'No transactions recorded.','loading-text');});}
+async function secureCorrection(member,balance){if(!secureSuper())throw Error('Super Admin required.');const raw=prompt('Enter signed correction amount (e.g. +20 or -20). Current balance: '+balance);if(raw===null)return;const v=Number(raw);if(!/^[+-]?\d+$/.test(raw.trim())||!Number.isSafeInteger(v)||v===0||Math.abs(v)>10000||balance+v<0)throw Error('Enter a valid non-zero correction from -10,000 to 10,000 that does not create a negative balance.');const reason=secureReason('Explain the balance correction');if(reason===null||!confirm('Confirm balance '+balance+' → '+(balance+v)+'? This is permanently audited.'))return;return secureWrite('correction:'+member,'admin_correct_buddycoin_balance',{p_request:crypto.randomUUID(),p_member:member,p_expected_balance:balance,p_delta:v,p_reason:reason},loadSecureLedger);}
+async function loadSecureReconciliation(){return secureLoad('secure-coin-reconcile',()=>{if(!secureSuper())return null;return secureRPC('admin_get_reward_reconciliation',{p_limit:100});},(box,rows)=>{if(rows===null){secureEl('p',box,'Super Admin only.');return;}if(!rows?.length){secureEl('p',box,'No reward reconciliation exceptions returned.','loading-text');return;}for(const r of rows){const c=secureCard(box,r.kind);secureLine(c,'Member',r.member_name);secureLine(c,'Record',r.id);secureLine(c,'Issue',r.issue);secureLine(c,'Created',secureDate(r.created_at));}});}
+async function loadSecureAudit(){return secureLoad('secure-centre-audit',()=>secureSuper()?secureRPC('admin_get_centre_audit',{p_limit:100}):null,(box,rows)=>{if(rows===null){secureEl('p',box,'Super Admin only.');return;}if(!rows?.length){secureEl('p',box,'No Admin Centre actions.','loading-text');return;}for(const r of rows){const c=secureCard(box,r.action);secureLine(c,'Admin',r.actor_name);secureLine(c,'Record',r.object_id);secureLine(c,'Recorded',secureDate(r.created_at));secureLine(c,'Reason',r.reason);}});}
+async function loadSecureTrust(){
+const alertBox=document.getElementById('incident-alerts-container');if(alertBox)alertBox.replaceChildren();
+const uid=currentUser?.id;if(!secureAllowed())return;
+try{const {data,error}=await supabaseClient.from('notifications').select('id,message,created_at').eq('user_id',uid).eq('is_read',false).ilike('message','%Trust & Safety%').order('created_at',{ascending:false}).limit(20);if(secureAllowed()&&currentUser.id===uid&&alertBox){if(error)secureEl('p',alertBox,'Unable to load safety alerts.');else for(const a of data||[]){const c=secureCard(alertBox,'Admin safety alert');secureLine(c,'Alert',a.message);secureLine(c,'Received',secureDate(a.created_at));secureButton(c,'Mark read',async()=>{const {error}=await supabaseClient.from('notifications').update({is_read:true}).eq('id',a.id).eq('user_id',uid);if(error)throw Error(error.message);await loadSecureTrust();});}}}catch(e){if(secureAllowed()&&currentUser.id===uid&&alertBox)secureEl('p',alertBox,'Unable to load safety alerts.');}
+return secureLoad('incident-reports-container',()=>Promise.all([secureRPC('admin_get_trust_cases',{p_state:'all',p_priority:'all',p_limit:100}),secureRPC('admin_get_staff')]),(box,[rows,staff])=>{if(!rows?.length){secureEl('p',box,'No incident reports found.','loading-text');return;}for(const r of rows){const c=secureCard(box,'Case MB-'+String(r.id).replace(/-/g,'').slice(0,8).toUpperCase());secureLine(c,'Status',r.status);secureLine(c,'Priority',r.priority+(r.urgency_requested?' · urgent attention requested':''));secureLine(c,'Category',INCIDENT_CATEGORY_LABELS[r.category]||r.category);secureLine(c,'Reporter',r.reporter_name);secureLine(c,'Reported member',r.reported_name);secureLine(c,'Description',r.description);secureLine(c,'Incident date',r.incident_date);secureLine(c,'Last update',secureDate(r.updated_at));if(r.duplicate_flag)secureEl('p',c,'Possible duplicate — review before counting as independent evidence.');if(r.pattern_flag)secureEl('p',c,'Possible pattern — review signal, not a finding of guilt.');if(r.screening_notes)secureLine(c,'Screening note',r.screening_notes);secureLine(c,'First alert',r.first_email_status);secureLine(c,'Follow-up due',secureDate(r.second_alert_due_at));secureLine(c,'Acknowledged',secureDate(r.acknowledged_at));
+for(let i=1;i<=Math.min(3,Number(r.evidence_count)||0);i++)secureButton(c,'Open evidence '+i+' (audited)',async()=>{const path=await secureRPC('admin_get_incident_evidence_path',{p_id:r.id,p_index:i});if(!path)throw Error('No evidence available.');const {data,error}=await supabaseClient.storage.from('member-incident-evidence').createSignedUrl(path,60);if(error)throw Error(error.message);if(!c.isConnected||!secureAllowed())return;const a=secureEl('a',c,'View private evidence (expires in 60 seconds)');a.href=data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';});
+const status=secureSelect(c,'Status',INCIDENT_STATUS_OPTIONS.map(x=>[x,x.replace(/_/g,' ')]),r.status),priority=secureSelect(c,'Priority',INCIDENT_PRIORITY_OPTIONS.map(x=>[x,x]),r.priority);
+const active=(staff||[]).filter(x=>x.account_status==='active');const choices=[['','Unassigned'],...active.map(x=>[x.user_id,x.name+' ('+x.role+')'])];if(r.assigned_admin_id&&!choices.some(x=>x[0]===r.assigned_admin_id))choices.push([r.assigned_admin_id,'Existing reviewer (inactive)']);const assigned=secureSelect(c,'Assigned reviewer',choices,r.assigned_admin_id||'');
+const outcome=secureText(c,'Admin outcome',r.admin_outcome,2000),note=secureText(c,'Investigation note / action reason');
+secureButton(c,'Save case update',async()=>{const why=note.value.trim();if(why.length<5||why.length>1000)throw Error('Enter a reason of 5–1,000 characters.');if(!confirm('Save case update? This does not automatically suspend or deactivate a member.'))return;await secureWrite('trust:'+r.id,'admin_update_trust_case',{p_id:r.id,p_expected:r.updated_at,p_status:status.value,p_priority:priority.value,p_assignee:assigned.value||null,p_outcome:outcome.value,p_note:why},loadSecureTrust);},'btn-approve');
+if(!r.acknowledged_at&&!['closed','dismissed'].includes(r.status)&&(!r.assigned_admin_id||r.assigned_admin_id===currentUser.id))secureButton(c,'Acknowledge and assign to me',async()=>{const why=secureReason('Acknowledgement note');if(why===null||!confirm('Acknowledge this case and assign yourself as reviewer?'))return;await secureWrite('trust:'+r.id,'admin_acknowledge_trust_case',{p_id:r.id,p_expected:r.updated_at,p_note:why},loadSecureTrust);});
+const hist=secureEl('div',c);hist.id='incident-history-'+r.id;secureButton(c,'View case history',()=>loadIncidentHistory(r.id));}});
+}
+init();
 
 </script>
 </body>
