@@ -43,6 +43,7 @@
       <button class="nav-btn" data-page="bookings" onclick="showAdminPage('bookings',this)"><span class="nav-icon">▣</span>Booking Management</button>
       <button class="nav-btn" data-page="buddycoins" onclick="showAdminPage('buddycoins',this)"><span class="nav-icon">◉</span>Buddycoin Management</button>
       <button class="nav-btn" data-page="passport" onclick="showAdminPage('passport',this)"><span class="nav-icon">▤</span>Pet Passport</button>
+      <button id="operating-cost-nav" style="display:none" class="nav-btn" data-page="operating-costs" onclick="showAdminPage('operating-costs',this)"><span class="nav-icon">▤</span>Operating Costs</button>
       <button class="nav-btn" data-page="feature-usage" onclick="showAdminPage('feature-usage',this)"><span class="nav-icon">▥</span>Feature Usage</button>
       <button id="privacy-nav" style="display:none" class="nav-btn" data-page="privacy" onclick="showAdminPage('privacy',this)"><span class="nav-icon">◈</span>Privacy Management Centre <span id="security-alert-count" hidden aria-label="Unacknowledged security alerts" style="background:#a32929;color:#fff;border-radius:10px;padding:2px 8px;margin-left:4px"></span></button>
       <button class="nav-btn" data-page="map" onclick="showAdminPage('map',this)"><span class="nav-icon">⌖</span>Map Management</button>
@@ -101,6 +102,37 @@
 
       
 <section id="page-privacy" class="module-panel"><div class="page-intro"><h1>Privacy Management Centre</h1><p>Restricted to the designated Data Protection Officer. Security alerts, manual case and retention review; no automatic breach declaration, regulatory reporting or deletion.</p></div><button type="button" class="top-btn" onclick="loadPrivacyCentre()">Refresh register</button><p role="status" id="privacy-status">DPO access required.</p><section id="security-alert-section" class="report-card" aria-labelledby="security-alert-heading" style="margin:12px 0"><h2 id="security-alert-heading">Security alerts</h2><p>New alerts are checked automatically while you are signed in. Acknowledgement records review; it does not resolve a privacy incident.</p><button type="button" class="top-btn" onclick="refreshSecurityAlerts()">Refresh security alerts</button><p id="security-alert-status" role="status">DPO access required.</p><div id="security-alert-register"></div></section><div id="privacy-register"></div></section>
+<section id="page-operating-costs" class="module-panel">
+  <div class="page-intro"><h1>Monthly Operating Costs</h1><p>Owner-only monthly financial ledger. Estimates and actual recorded amounts are shown separately.</p></div>
+  <div class="report-card" style="display:grid;gap:16px">
+    <div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap">
+      <label style="display:grid;gap:5px;font-weight:700">Month (Singapore time)<input type="month" id="cost-month" class="top-btn" required></label>
+      <button id="cost-refresh" type="button" class="top-btn">Refresh ledger</button>
+    </div>
+    <p id="cost-status" role="status" style="color:#64748B;margin:0">Open to load private records.</p>
+    <div id="cost-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px"></div>
+    <p style="font-size:12px;color:#64748B;margin:0">Unknown invoices are not assumed to be zero. Shopify processing fees come from actual statements; a planning estimate is not an actual charge. Contributions and transfers are recorded separately; the 5% contribution uses the approved eligible-sales policy. Recorded totals are not profit or a financial statement.</p>
+  </div>
+  <div class="report-card">
+    <h2 class="section-title">Add a ledger entry</h2>
+    <form id="cost-entry-form" style="display:grid;gap:12px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
+        <label style="display:grid;gap:5px;font-weight:700">Item or provider<input name="item" required maxlength="100" class="top-btn" placeholder="e.g. hosting subscription"></label>
+        <label style="display:grid;gap:5px;font-weight:700">Category<select name="category" class="top-btn"><option value="budget">Fixed-cost budget target</option><option value="fixed_cost" selected>Fixed operating cost</option><option value="variable_cost">Variable operating cost</option><option value="payment_fee">Shopify/payment fee</option><option value="gross_sales">Gross sales</option><option value="refund">Refund</option><option value="contribution_due">Gives Back due</option><option value="contribution_paid">Gives Back transfer</option></select></label>
+        <label style="display:grid;gap:5px;font-weight:700">Basis<select name="basis" class="top-btn"><option value="estimate">Estimate</option><option value="actual">Actual recorded</option></select></label>
+        <label style="display:grid;gap:5px;font-weight:700">Amount (SGD)<input name="amount" type="number" step="0.01" required class="top-btn" placeholder="0.00"></label>
+      </div>
+      <label style="display:grid;gap:5px;font-weight:700">Invoice / reference (optional, no personal or card details)<input name="reference" maxlength="100" class="top-btn"></label>
+      <label><input type="checkbox" name="adjustment"> Correction / adjustment to a prior entry (enter a signed amount)</label>
+      <label style="display:grid;gap:5px;font-weight:700">Adjustment reason (required for corrections)<textarea name="reason" maxlength="300" rows="2" class="top-btn"></textarea></label>
+      <button type="submit" id="cost-save" class="top-btn" style="background:#1f7a4d;color:white;border:0;justify-self:start">Save ledger entry</button>
+      <p style="font-size:12px;color:#64748B;margin:0">Records are append-only. For an error, enter an adjustment instead of rewriting history. Do not enter member, customer, payment-card or other sensitive identifying information.</p>
+    </form>
+  </div>
+  <div class="report-card"><h2 class="section-title">Recorded entries</h2>
+    <div style="overflow-x:auto"><table style="width:100%;min-width:740px;text-align:left;border-collapse:collapse"><thead><tr><th scope="col">Item</th><th scope="col">Category</th><th scope="col">Basis</th><th scope="col">Type</th><th scope="col">SGD</th><th scope="col">Reference</th><th scope="col">Reason</th><th scope="col">Recorded (SGT)</th></tr></thead><tbody id="cost-rows"></tbody></table></div>
+  </div>
+</section>
 <section id="page-feature-usage" class="module-panel">
 <div class="page-intro"><h1>Website Feature Usage</h1><p>See which MyBuddy pages and tools visitors are interested in.</p></div>
 <div class="report-card" style="display:grid;gap:15px;">
@@ -216,6 +248,7 @@
       </aside>
   </main>
 </div>
+<script src="admin-operating-costs.js"></script>
 <script>
     const SUPABASE_URL = "https://iriquwemmnvdorubcksi.supabase.co";
     const SUPABASE_KEY = "sb_publishable_RgPoktjsKsFBoD-0_l0-ig_Gh4SaZSh"; 
@@ -242,6 +275,9 @@
     function setAdminWorkspace(user, role) {
         currentUser = user;
         currentRole = role;
+        window.MyBuddyCosts?.clear();
+        document.getElementById("operating-cost-nav").style.display = role === "super_admin" && window.MyBuddyCosts ? "" : "none";
+        window.MyBuddyCosts?.configure(supabaseClient, () => ({id: currentUser?.id, role: currentRole}));
         document.getElementById('auth-warning').classList.add('hidden');
         document.getElementById('dashboard-content').classList.remove('hidden');
         const pill = document.querySelector('.admin-pill');
@@ -251,12 +287,13 @@
     }
 
     const ADMIN_PAGE_TITLES = {
-        overview: 'Dashboard Overview', 'feature-usage': 'Website Feature Usage', privacy: 'Privacy Management Centre', members: 'Member Management', bookings: 'Booking Management',
+        overview: 'Dashboard Overview', 'operating-costs': 'Monthly Operating Costs', 'feature-usage': 'Website Feature Usage', privacy: 'Privacy Management Centre', members: 'Member Management', bookings: 'Booking Management',
         buddycoins: 'Buddycoin Management', passport: 'Pet Passport', map: 'Map Management',
         referrals: 'Referral Rewards', reports: 'Map Reports', audit: 'Audit & Security', notifications: 'Notification Monitoring', trust: 'Trust & Safety'
     };
 
     function showAdminPage(page, clickedButton) {
+        if (page === "operating-costs" && (currentRole !== "super_admin" || !window.MyBuddyCosts)) { page = "overview"; clickedButton = null; }
         document.querySelectorAll('.module-panel').forEach(panel => panel.classList.remove('active'));
         const target = document.getElementById('page-' + page);
         if (target) target.classList.add('active');
@@ -285,6 +322,7 @@
         if (page === 'trust') loadIncidentReports();
         if (page === 'members') loadMembers();
         if (page === 'feature-usage') loadFeatureUsage();
+        if (page === 'operating-costs') window.MyBuddyCosts?.load();
         if (page === 'privacy') { loadPrivacyCentre(); refreshSecurityAlerts(); }
     }
 
@@ -340,6 +378,8 @@
     }
 
     async function adminLogout() {
+        window.MyBuddyCosts?.clear();
+        document.getElementById('operating-cost-nav').style.display='none';
         privacyClear();
         clearSecureAdmin();
         currentUser = null;
@@ -371,7 +411,7 @@
                 return;
             }
             setAdminWorkspace(session.user, role);
-            const allowedPages = ['overview','feature-usage','privacy','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust'];
+            const allowedPages = ['overview','operating-costs','feature-usage','privacy','members','bookings','buddycoins','passport','map','referrals','reports','audit','notifications','trust'];
             let requestedPage = (window.location.hash || '').replace('#', '');
             if (!allowedPages.includes(requestedPage)) {
                 try { requestedPage = localStorage.getItem('mybuddy_admin_last_page') || ''; } catch (e) {}
@@ -1060,7 +1100,7 @@ async function loadPrivacyCentre(){
   }catch(e){if(uid===currentUser?.id&&rev===privacyRevision){root.replaceChildren();privacyStatus('Unable to load. Check DPO sign-in and refresh.');}}
 }
 
-    supabaseClient.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){privacyClear();currentUser=null;currentRole=null;clearSecureAdmin();document.getElementById('dashboard-content').classList.add('hidden');document.getElementById('auth-warning').classList.remove('hidden');}});
+    supabaseClient.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){window.MyBuddyCosts?.clear();document.getElementById('operating-cost-nav').style.display='none';privacyClear();currentUser=null;currentRole=null;clearSecureAdmin();document.getElementById('dashboard-content').classList.add('hidden');document.getElementById('auth-warning').classList.remove('hidden');}});
 
     // =====================================================================
     // TRUST & SAFETY — PRIVATE MEMBER INCIDENT REPORTS
