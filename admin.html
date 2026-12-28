@@ -626,7 +626,9 @@ const { data: members, error } = await supabaseClient
                     </select>
                     <button type="button" class="btn-approve" style="flex:none;" onclick="updateMemberTier('${safeText(member.id)}')">Save tier</button>
                 </div>
-                <p id="member-tier-message" class="loading-text" style="margin:9px 0 0;">Tier changes require an authorised admin action and are recorded in the audit log.</p>
+                <label class="member-detail-label" for="member-tier-reason" style="display:block;margin-top:12px;">Reason for membership change (required)</label>
+                <textarea id="member-tier-reason" minlength="5" maxlength="1000" rows="3" placeholder="Enter the reason (minimum 5 characters)" style="width:100%;box-sizing:border-box;margin-top:7px;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical;"></textarea>
+                <p id="member-tier-message" class="loading-text" style="margin:9px 0 0;">Tier changes require a reason, confirmation and an authorised admin. Changes are recorded in the audit log.</p>
             </div>
             <div class="member-detail-section">
                 <h3>Account access</h3>
@@ -653,7 +655,8 @@ const { data: members, error } = await supabaseClient
         const member = memberRecords.find(item => String(item.id) === String(memberId));
         const select = document.getElementById('member-tier-select');
         const message = document.getElementById('member-tier-message');
-        if (!member || !select || !message) return;
+        const reasonField = document.getElementById('member-tier-reason');
+        if (!member || !select || !message || !reasonField) return;
 
         const newTier = select.value;
         if (!['Red', 'Silver', 'Gold'].includes(newTier)) return;
@@ -662,16 +665,24 @@ const { data: members, error } = await supabaseClient
             message.textContent = 'This member is already on the selected tier.';
             return;
         }
-        if (!confirm('Change this member from ' + oldTier + ' to ' + newTier + '? This action will be recorded.')) return;
+        const reason = reasonField.value.trim();
+        if (reason.length < 5 || reason.length > 1000) {
+            message.textContent = 'Please enter a reason of 5 to 1,000 characters.';
+            reasonField.focus();
+            return;
+        }
+        if (!confirm('Change this member from ' + oldTier + ' to ' + newTier + '? The reason and change will be recorded.')) return;
 
         message.textContent = 'Saving membership change...';
-        const { data, error } = await supabaseClient.rpc('admin_update_member_tier', {
-            p_target_user_id: memberId,
-            p_new_tier: newTier
+        const { data, error } = await supabaseClient.rpc('admin_change_member_tier', {
+            p_target: memberId,
+            p_expected: oldTier,
+            p_tier: newTier,
+            p_reason: reason
         });
 
         if (error) {
-            console.error('admin_update_member_tier error:', error);
+            console.error('admin_change_member_tier error:', error);
             message.textContent = 'Unable to update tier: ' + error.message;
             return;
         }
